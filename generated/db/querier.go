@@ -45,6 +45,7 @@ type Querier interface {
 	GetDesignationByID(ctx context.Context, arg GetDesignationByIDParams) (Designation, error)
 	GetEmployeeByID(ctx context.Context, arg GetEmployeeByIDParams) (Employee, error)
 	GetEmployeeByIDForUpdate(ctx context.Context, arg GetEmployeeByIDForUpdateParams) (Employee, error)
+	GetEmployeeByUserID(ctx context.Context, arg GetEmployeeByUserIDParams) (Employee, error)
 	GetEmployeeManagerID(ctx context.Context, arg GetEmployeeManagerIDParams) (pgtype.UUID, error)
 	GetInvitationByTokenHashForUpdate(ctx context.Context, tokenHash string) (GetInvitationByTokenHashForUpdateRow, error)
 	GetLeaveBalanceForUpdate(ctx context.Context, arg GetLeaveBalanceForUpdateParams) (LeaveBalance, error)

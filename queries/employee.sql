@@ -15,6 +15,13 @@ SELECT id, organization_id, user_id, employee_number, full_name, work_email, pho
 FROM employees
 WHERE organization_id = $1 AND id = $2;
 
+-- name: GetEmployeeByUserID :one
+SELECT id, organization_id, user_id, employee_number, full_name, work_email, phone,
+       employment_status, joining_date, deactivated_at, department_id, designation_id, location_id, reporting_manager_id,
+       created_at, updated_at
+FROM employees
+WHERE organization_id = $1 AND user_id = $2;
+
 -- name: GetEmployeeByIDForUpdate :one
 SELECT id, organization_id, user_id, employee_number, full_name, work_email, phone,
        employment_status, joining_date, deactivated_at, department_id, designation_id, location_id, reporting_manager_id,

@@ -103,6 +103,9 @@ func (s *Service) RecordEvent(ctx context.Context, tc tenancy.TenantContext, in 
 	if !tc.HasPermission(tenancy.PermAttendanceWrite) {
 		return EventDTO{}, ErrForbidden
 	}
+	if err := s.requireSelfOrPrivileged(ctx, tc, in.EmployeeID); err != nil {
+		return EventDTO{}, err
+	}
 	if in.EventType != "check_in" && in.EventType != "check_out" {
 		return EventDTO{}, fmt.Errorf("%w: event_type must be check_in or check_out", ErrValidation)
 	}
@@ -253,6 +256,16 @@ func (s *Service) ListDays(ctx context.Context, tc tenancy.TenantContext, empID 
 	if !tc.HasPermission(tenancy.PermAttendanceRead) {
 		return nil, ErrForbidden
 	}
+	if tc.Role == tenancy.RoleEmployee {
+		myEmp, err := s.queries.GetEmployeeByUserID(ctx, db.GetEmployeeByUserIDParams{
+			OrganizationID: tc.OrganizationID,
+			UserID:         pgtype.UUID{Bytes: tc.UserID, Valid: true},
+		})
+		if err != nil {
+			return nil, ErrForbidden
+		}
+		empID = &myEmp.ID
+	}
 	from, err := time.Parse("2006-01-02", fromDate)
 	if err != nil {
 		return nil, fmt.Errorf("%w: from must be YYYY-MM-DD", ErrValidation)
@@ -297,6 +310,9 @@ type RequestCorrectionInput struct {
 func (s *Service) RequestCorrection(ctx context.Context, tc tenancy.TenantContext, in RequestCorrectionInput) (CorrectionDTO, error) {
 	if !tc.HasPermission(tenancy.PermAttendanceWrite) {
 		return CorrectionDTO{}, ErrForbidden
+	}
+	if err := s.requireSelfOrPrivileged(ctx, tc, in.EmployeeID); err != nil {
+		return CorrectionDTO{}, err
 	}
 	d, err := time.Parse("2006-01-02", in.AttendanceDate)
 	if err != nil || strings.TrimSpace(in.Reason) == "" {
@@ -463,6 +479,16 @@ func (s *Service) ListCorrections(ctx context.Context, tc tenancy.TenantContext,
 	if !tc.HasPermission(tenancy.PermAttendanceRead) {
 		return nil, ErrForbidden
 	}
+	if tc.Role == tenancy.RoleEmployee {
+		myEmp, err := s.queries.GetEmployeeByUserID(ctx, db.GetEmployeeByUserIDParams{
+			OrganizationID: tc.OrganizationID,
+			UserID:         pgtype.UUID{Bytes: tc.UserID, Valid: true},
+		})
+		if err != nil {
+			return nil, ErrForbidden
+		}
+		empID = &myEmp.ID
+	}
 	if limit <= 0 || limit > 100 {
 		limit = 20
 	}
@@ -488,6 +514,20 @@ func (s *Service) ListCorrections(ctx context.Context, tc tenancy.TenantContext,
 		out = append(out, toCorrectionDTO(r))
 	}
 	return out, nil
+}
+
+func (s *Service) requireSelfOrPrivileged(ctx context.Context, tc tenancy.TenantContext, targetEmployeeID uuid.UUID) error {
+	if tc.Role != tenancy.RoleEmployee {
+		return nil
+	}
+	myEmp, err := s.queries.GetEmployeeByUserID(ctx, db.GetEmployeeByUserIDParams{
+		OrganizationID: tc.OrganizationID,
+		UserID:         pgtype.UUID{Bytes: tc.UserID, Valid: true},
+	})
+	if err != nil || myEmp.ID != targetEmployeeID {
+		return ErrForbidden
+	}
+	return nil
 }
 
 func computeDaySummary(firstIn, lastOut pgtype.Timestamptz, currentStatus string) (int32, string) {

@@ -248,4 +248,31 @@ func TestLeaveConcurrencyIdempotencyAndIsolation(t *testing.T) {
 	if err != nil || processed == 0 {
 		t.Fatalf("expected worker to process outbox events, processed=%d err=%v", processed, err)
 	}
+
+	// 5. Intra-tenant IDOR check: an employee-role user cannot submit leave or read balance for another employee
+	invRes := doReq(t, router, http.MethodPost, "/api/v1/memberships/invite", tokenA, orgA, "", map[string]string{
+		"email": "emp2@alpha.test", "full_name": "Emp Two", "role": "employee",
+	})
+	var invBody identity.InviteMemberResult
+	_ = json.NewDecoder(invRes.Body).Decode(&invBody)
+	_ = doReq(t, router, http.MethodPost, "/api/v1/invitations/accept", "", "", "", map[string]string{
+		"token": invBody.InvitationToken, "password": "Emp2Pass!123",
+	})
+	emp2Login := doReq(t, router, http.MethodPost, "/api/v1/auth/login", "", "", "", map[string]string{
+		"email": "emp2@alpha.test", "password": "Emp2Pass!123",
+	})
+	var e2l struct {
+		Tokens identity.TokenPair `json:"tokens"`
+	}
+	_ = json.NewDecoder(emp2Login.Body).Decode(&e2l)
+	emp2Token := e2l.Tokens.AccessToken
+
+	if r := doReq(t, router, http.MethodGet, "/api/v1/employees/"+empA.String()+"/leave-balances?year=2026", emp2Token, orgA, "", nil); r.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for employee reading another employee's balance, got %d", r.Code)
+	}
+	if r := doReq(t, router, http.MethodPost, "/api/v1/leave-requests", emp2Token, orgA, "", map[string]any{
+		"employee_id": empA, "leave_type_id": ltBody.LeaveType.ID, "start_date": "2026-04-01", "end_date": "2026-04-01",
+	}); r.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for employee submitting leave for another employee, got %d", r.Code)
+	}
 }

@@ -233,6 +233,43 @@ func (q *Queries) GetEmployeeByIDForUpdate(ctx context.Context, arg GetEmployeeB
 	return i, err
 }
 
+const getEmployeeByUserID = `-- name: GetEmployeeByUserID :one
+SELECT id, organization_id, user_id, employee_number, full_name, work_email, phone,
+       employment_status, joining_date, deactivated_at, department_id, designation_id, location_id, reporting_manager_id,
+       created_at, updated_at
+FROM employees
+WHERE organization_id = $1 AND user_id = $2
+`
+
+type GetEmployeeByUserIDParams struct {
+	OrganizationID uuid.UUID
+	UserID         pgtype.UUID
+}
+
+func (q *Queries) GetEmployeeByUserID(ctx context.Context, arg GetEmployeeByUserIDParams) (Employee, error) {
+	row := q.db.QueryRow(ctx, getEmployeeByUserID, arg.OrganizationID, arg.UserID)
+	var i Employee
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.UserID,
+		&i.EmployeeNumber,
+		&i.FullName,
+		&i.WorkEmail,
+		&i.Phone,
+		&i.EmploymentStatus,
+		&i.JoiningDate,
+		&i.DeactivatedAt,
+		&i.DepartmentID,
+		&i.DesignationID,
+		&i.LocationID,
+		&i.ReportingManagerID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getEmployeeManagerID = `-- name: GetEmployeeManagerID :one
 SELECT reporting_manager_id
 FROM employees

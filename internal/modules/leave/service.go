@@ -310,6 +310,9 @@ func (s *Service) ListBalances(ctx context.Context, tc tenancy.TenantContext, em
 	if !tc.HasPermission(tenancy.PermLeaveRead) {
 		return nil, ErrForbidden
 	}
+	if err := s.requireSelfOrPrivileged(ctx, tc, employeeID); err != nil {
+		return nil, err
+	}
 	rows, err := s.queries.ListLeaveBalancesByEmployee(ctx, db.ListLeaveBalancesByEmployeeParams{
 		OrganizationID: tc.OrganizationID,
 		EmployeeID:     employeeID,
@@ -351,6 +354,9 @@ type SubmitRequestInput struct {
 func (s *Service) SubmitRequest(ctx context.Context, tc tenancy.TenantContext, in SubmitRequestInput) (LeaveRequestDTO, error) {
 	if !tc.HasPermission(tenancy.PermLeaveApply) {
 		return LeaveRequestDTO{}, ErrForbidden
+	}
+	if err := s.requireSelfOrPrivileged(ctx, tc, in.EmployeeID); err != nil {
+		return LeaveRequestDTO{}, err
 	}
 
 	start, err := time.Parse("2006-01-02", in.StartDate)
@@ -684,6 +690,16 @@ func (s *Service) ListRequests(ctx context.Context, tc tenancy.TenantContext, em
 	if !tc.HasPermission(tenancy.PermLeaveRead) {
 		return nil, ErrForbidden
 	}
+	if tc.Role == tenancy.RoleEmployee {
+		myEmp, err := s.queries.GetEmployeeByUserID(ctx, db.GetEmployeeByUserIDParams{
+			OrganizationID: tc.OrganizationID,
+			UserID:         pgtype.UUID{Bytes: tc.UserID, Valid: true},
+		})
+		if err != nil {
+			return nil, ErrForbidden
+		}
+		empID = &myEmp.ID
+	}
 	if limit <= 0 || limit > 100 {
 		limit = 20
 	}
@@ -709,6 +725,20 @@ func (s *Service) ListRequests(ctx context.Context, tc tenancy.TenantContext, em
 		out = append(out, toLeaveRequestDTO(r))
 	}
 	return out, nil
+}
+
+func (s *Service) requireSelfOrPrivileged(ctx context.Context, tc tenancy.TenantContext, targetEmployeeID uuid.UUID) error {
+	if tc.Role != tenancy.RoleEmployee {
+		return nil
+	}
+	myEmp, err := s.queries.GetEmployeeByUserID(ctx, db.GetEmployeeByUserIDParams{
+		OrganizationID: tc.OrganizationID,
+		UserID:         pgtype.UUID{Bytes: tc.UserID, Valid: true},
+	})
+	if err != nil || myEmp.ID != targetEmployeeID {
+		return ErrForbidden
+	}
+	return nil
 }
 
 func mapDBErr(err error) error {
