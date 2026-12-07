@@ -152,6 +152,39 @@ func (q *Queries) DecideAttendanceCorrection(ctx context.Context, arg DecideAtte
 	return i, err
 }
 
+const getAttendanceCorrectionByID = `-- name: GetAttendanceCorrectionByID :one
+SELECT id, organization_id, employee_id, attendance_date, requested_check_in_at, requested_check_out_at,
+       reason, status, decided_by_user_id, decided_at, decision_reason, created_at, updated_at
+FROM attendance_corrections
+WHERE organization_id = $1 AND id = $2
+`
+
+type GetAttendanceCorrectionByIDParams struct {
+	OrganizationID uuid.UUID
+	ID             uuid.UUID
+}
+
+func (q *Queries) GetAttendanceCorrectionByID(ctx context.Context, arg GetAttendanceCorrectionByIDParams) (AttendanceCorrection, error) {
+	row := q.db.QueryRow(ctx, getAttendanceCorrectionByID, arg.OrganizationID, arg.ID)
+	var i AttendanceCorrection
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.EmployeeID,
+		&i.AttendanceDate,
+		&i.RequestedCheckInAt,
+		&i.RequestedCheckOutAt,
+		&i.Reason,
+		&i.Status,
+		&i.DecidedByUserID,
+		&i.DecidedAt,
+		&i.DecisionReason,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getAttendanceCorrectionForUpdate = `-- name: GetAttendanceCorrectionForUpdate :one
 SELECT id, organization_id, employee_id, attendance_date, requested_check_in_at, requested_check_out_at,
        reason, status, decided_by_user_id, decided_at, decision_reason, created_at, updated_at

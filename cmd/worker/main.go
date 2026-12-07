@@ -17,23 +17,6 @@ import (
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/mail"
 )
 
-type smtpOutboxHandler struct {
-	sender mail.Sender
-	to     string
-	log    *slog.Logger
-}
-
-func (h *smtpOutboxHandler) Handle(ctx context.Context, ev db.OutboxEvent) error {
-	h.log.InfoContext(ctx, "dispatching outbox event via smtp",
-		slog.String("event_id", ev.ID.String()),
-		slog.String("event_type", ev.EventType),
-	)
-	if h.to == "" {
-		return nil
-	}
-	return h.sender.Send(ctx, h.to, "Orbit HR: "+ev.EventType, string(ev.Payload))
-}
-
 func main() {
 	if err := run(); err != nil {
 		slog.Error("worker exited with error", slog.String("error", err.Error()))
@@ -78,12 +61,9 @@ func run() error {
 		if to == "" && cfg.AppEnv == "local" {
 			to = "dev@orbit-hr.local"
 		}
-		handler = &smtpOutboxHandler{
-			sender: sender,
-			to:     to,
-			log:    log,
-		}
-		log.Info("worker using SMTP outbox handler", slog.String("host", smtpHost), slog.String("port", port), slog.String("to", to))
+		publicAppURL := strings.TrimSpace(os.Getenv("PUBLIC_APP_URL"))
+		handler = notification.NewSMTPDispatcher(db.New(pool), sender, publicAppURL, to, log)
+		log.Info("worker using SMTP outbox dispatcher", slog.String("host", smtpHost), slog.String("port", port))
 	}
 
 	worker := notification.NewWorker(pool, handler, log)

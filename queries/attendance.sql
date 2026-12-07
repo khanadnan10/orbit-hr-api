@@ -56,6 +56,12 @@ FROM attendance_corrections
 WHERE organization_id = $1 AND id = $2
 FOR UPDATE;
 
+-- name: GetAttendanceCorrectionByID :one
+SELECT id, organization_id, employee_id, attendance_date, requested_check_in_at, requested_check_out_at,
+       reason, status, decided_by_user_id, decided_at, decision_reason, created_at, updated_at
+FROM attendance_corrections
+WHERE organization_id = $1 AND id = $2;
+
 -- name: DecideAttendanceCorrection :one
 UPDATE attendance_corrections
 SET status = $3,

@@ -22,6 +22,7 @@ import (
 	"github.com/khanadnan10/orbit-hr-api/internal/modules/audit"
 	"github.com/khanadnan10/orbit-hr-api/internal/modules/identity"
 	identityhttp "github.com/khanadnan10/orbit-hr-api/internal/modules/identity/transport/http"
+	"github.com/khanadnan10/orbit-hr-api/internal/modules/notification"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/config"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/logger"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/security"
@@ -52,7 +53,8 @@ func setupTestEnv(t *testing.T) (*pgxpool.Pool, http.Handler, *security.JWTManag
 		t.Fatalf("jwt manager: %v", err)
 	}
 	auditRec := audit.NewRecorder()
-	svc := identity.NewService(pool, jwtMgr, auditRec, []byte("test-refresh-pepper-at-least-32-bytes"), 24*time.Hour)
+	outboxRec := notification.NewOutboxRecorder()
+	svc := identity.NewService(pool, jwtMgr, auditRec, []byte("test-refresh-pepper-at-least-32-bytes"), 24*time.Hour).WithOutbox(outboxRec)
 	handler := identityhttp.NewHandler(svc, auditRec, pool)
 
 	router := app.NewRouter(app.Dependencies{
@@ -218,6 +220,11 @@ func TestIdentityTenancyAndIsolation(t *testing.T) {
 	}
 	var invBody identity.InviteMemberResult
 	_ = json.NewDecoder(invRes.Body).Decode(&invBody)
+
+	var outboxCount int
+	if err := pool.QueryRow(context.Background(), "SELECT COUNT(*) FROM outbox_events WHERE event_type = 'membership.invited'").Scan(&outboxCount); err != nil || outboxCount != 1 {
+		t.Fatalf("expected 1 membership.invited outbox event, got %d (err=%v)", outboxCount, err)
+	}
 
 	accRes := doJSON(t, router, http.MethodPost, "/api/v1/invitations/accept", "", "", map[string]string{
 		"token":    invBody.InvitationToken,

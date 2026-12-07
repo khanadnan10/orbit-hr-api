@@ -38,6 +38,7 @@ type Querier interface {
 	DecideAttendanceCorrection(ctx context.Context, arg DecideAttendanceCorrectionParams) (AttendanceCorrection, error)
 	DecideLeaveRequest(ctx context.Context, arg DecideLeaveRequestParams) (LeaveRequest, error)
 	EnqueueOutboxEvent(ctx context.Context, arg EnqueueOutboxEventParams) (OutboxEvent, error)
+	GetAttendanceCorrectionByID(ctx context.Context, arg GetAttendanceCorrectionByIDParams) (AttendanceCorrection, error)
 	GetAttendanceCorrectionForUpdate(ctx context.Context, arg GetAttendanceCorrectionForUpdateParams) (AttendanceCorrection, error)
 	GetAttendanceDayForUpdate(ctx context.Context, arg GetAttendanceDayForUpdateParams) (AttendanceDay, error)
 	GetAttendanceEventByIdempotencyKey(ctx context.Context, arg GetAttendanceEventByIdempotencyKeyParams) (AttendanceEvent, error)

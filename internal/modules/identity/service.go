@@ -15,6 +15,7 @@ import (
 
 	"github.com/khanadnan10/orbit-hr-api/generated/db"
 	"github.com/khanadnan10/orbit-hr-api/internal/modules/audit"
+	"github.com/khanadnan10/orbit-hr-api/internal/modules/notification"
 	"github.com/khanadnan10/orbit-hr-api/internal/modules/tenancy"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/security"
 )
@@ -37,9 +38,16 @@ type Service struct {
 	queries       *db.Queries
 	jwt           *security.JWTManager
 	audit         *audit.Recorder
+	outbox        *notification.OutboxRecorder
 	refreshPepper []byte
 	refreshTTL    time.Duration
 	inviteTTL     time.Duration
+}
+
+// WithOutbox attaches an OutboxRecorder for asynchronous invitation notifications.
+func (s *Service) WithOutbox(o *notification.OutboxRecorder) *Service {
+	s.outbox = o
+	return s
 }
 
 // NewService constructs an identity Service.
@@ -501,6 +509,18 @@ func (s *Service) InviteMember(ctx context.Context, tc tenancy.TenantContext, in
 		},
 	}); err != nil {
 		return InviteMemberResult{}, err
+	}
+
+	if s.outbox != nil {
+		if err := s.outbox.Enqueue(ctx, qtx, &tc.OrganizationID, "membership.invited", "invite:"+mem.ID.String(), map[string]any{
+			"membership_id":    mem.ID.String(),
+			"recipient_email":  in.Email,
+			"recipient_name":   in.FullName,
+			"role":             in.Role,
+			"invitation_token": rawToken,
+		}); err != nil {
+			return InviteMemberResult{}, err
+		}
 	}
 
 	if err := tx.Commit(ctx); err != nil {

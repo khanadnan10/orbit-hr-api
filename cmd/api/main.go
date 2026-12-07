@@ -70,19 +70,19 @@ func run() error {
 	}
 
 	auditRecorder := audit.NewRecorder()
+	outboxRecorder := notification.NewOutboxRecorder()
 	identitySvc := identity.NewService(
 		pool,
 		jwtMgr,
 		auditRecorder,
 		[]byte(cfg.RefreshTokenPepper),
 		cfg.RefreshTokenTTL,
-	)
+	).WithOutbox(outboxRecorder)
 	identityHandler := identityhttp.NewHandler(identitySvc, auditRecorder, pool)
 	orgSvc := organization.NewService(pool, auditRecorder)
 	orgHandler := orghttp.NewHandler(orgSvc)
 	empSvc := employee.NewService(pool, auditRecorder)
 	empHandler := employeehttp.NewHandler(empSvc)
-	outboxRecorder := notification.NewOutboxRecorder()
 	leaveSvc := leave.NewService(pool, auditRecorder, outboxRecorder)
 	leaveHandler := leavehttp.NewHandler(leaveSvc)
 	attSvc := attendance.NewService(pool, auditRecorder, outboxRecorder)
