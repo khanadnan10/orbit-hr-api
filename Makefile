@@ -49,7 +49,7 @@ bootstrap:
 	DATABASE_URL="$(DATABASE_URL)" go run ./cmd/bootstrap
 
 run-api:
-	DATABASE_URL="$(DATABASE_URL)" go run ./cmd/api
+	DATABASE_URL="$(DATABASE_URL)" CORS_ALLOWED_ORIGINS="$${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:8082}" go run ./cmd/api
 
 run-worker:
 	DATABASE_URL="$(DATABASE_URL)" SMTP_HOST="$${SMTP_HOST:-localhost}" SMTP_PORT="$${SMTP_PORT:-1025}" SMTP_FALLBACK_TO="$${SMTP_FALLBACK_TO:-dev@orbit-hr.local}" go run ./cmd/worker
