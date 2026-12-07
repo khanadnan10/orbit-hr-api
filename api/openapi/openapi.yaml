@@ -474,6 +474,76 @@ paths:
       responses:
         "200":
           description: Attendance correction rejected
+  /api/v1/platform/plans:
+    get:
+      summary: List commercial plans (platform operator only)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Plans list
+    post:
+      summary: Create commercial plan (platform operator only)
+      security:
+        - bearerAuth: []
+      responses:
+        "201":
+          description: Plan created
+  /api/v1/platform/organizations/{organizationID}/subscription:
+    put:
+      summary: Assign or update organization subscription (platform operator only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: organizationID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Subscription assigned
+  /api/v1/platform/organizations/{organizationID}/support-access:
+    post:
+      summary: Grant time-bounded, audited support access (platform operator only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: organizationID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "201":
+          description: Support access granted
+  /api/v1/platform/support-access/{grantID}/revoke:
+    post:
+      summary: Revoke support access grant (platform operator only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: grantID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Support access revoked
+  /api/v1/subscription:
+    get:
+      summary: Get current organization subscription and entitlements
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "200":
+          description: Organization subscription
 components:
   securitySchemes:
     bearerAuth:

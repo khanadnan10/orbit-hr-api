@@ -30,7 +30,9 @@ type Querier interface {
 	CreateLocation(ctx context.Context, arg CreateLocationParams) (Location, error)
 	CreateMembership(ctx context.Context, arg CreateMembershipParams) (Membership, error)
 	CreateOrganization(ctx context.Context, arg CreateOrganizationParams) (Organization, error)
+	CreatePlan(ctx context.Context, arg CreatePlanParams) (Plan, error)
 	CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) (RefreshToken, error)
+	CreateSupportAccessGrant(ctx context.Context, arg CreateSupportAccessGrantParams) (SupportAccessGrant, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	DeactivateEmployee(ctx context.Context, arg DeactivateEmployeeParams) (Employee, error)
 	DecideAttendanceCorrection(ctx context.Context, arg DecideAttendanceCorrectionParams) (AttendanceCorrection, error)
@@ -55,6 +57,7 @@ type Querier interface {
 	GetMembershipByUserAndOrg(ctx context.Context, arg GetMembershipByUserAndOrgParams) (GetMembershipByUserAndOrgRow, error)
 	GetOrganizationByID(ctx context.Context, id uuid.UUID) (Organization, error)
 	GetRefreshTokenByHashForUpdate(ctx context.Context, tokenHash string) (RefreshToken, error)
+	GetSubscriptionByOrganization(ctx context.Context, organizationID uuid.UUID) (GetSubscriptionByOrganizationRow, error)
 	GetUserByEmail(ctx context.Context, lower string) (User, error)
 	GetUserByID(ctx context.Context, id uuid.UUID) (User, error)
 	GetUserCredential(ctx context.Context, userID uuid.UUID) (UserCredential, error)
@@ -72,12 +75,14 @@ type Querier interface {
 	ListLocations(ctx context.Context, arg ListLocationsParams) ([]Location, error)
 	ListMembershipsByOrganization(ctx context.Context, arg ListMembershipsByOrganizationParams) ([]ListMembershipsByOrganizationRow, error)
 	ListMembershipsByUser(ctx context.Context, userID uuid.UUID) ([]ListMembershipsByUserRow, error)
+	ListPlans(ctx context.Context) ([]Plan, error)
 	MarkInvitationAccepted(ctx context.Context, id uuid.UUID) error
 	MarkOutboxEventCompleted(ctx context.Context, id uuid.UUID) error
 	MarkOutboxEventRetry(ctx context.Context, arg MarkOutboxEventRetryParams) error
 	MarkRefreshTokenUsed(ctx context.Context, id uuid.UUID) error
 	RevokeAllUserRefreshTokens(ctx context.Context, userID uuid.UUID) error
 	RevokeRefreshTokenFamily(ctx context.Context, familyID uuid.UUID) error
+	RevokeSupportAccessGrant(ctx context.Context, id uuid.UUID) (SupportAccessGrant, error)
 	UpdateAttendanceDay(ctx context.Context, arg UpdateAttendanceDayParams) (AttendanceDay, error)
 	UpdateEmployee(ctx context.Context, arg UpdateEmployeeParams) (Employee, error)
 	UpdateLeaveBalanceAmounts(ctx context.Context, arg UpdateLeaveBalanceAmountsParams) (LeaveBalance, error)
@@ -85,6 +90,7 @@ type Querier interface {
 	UpdateOrganizationStatus(ctx context.Context, arg UpdateOrganizationStatusParams) (Organization, error)
 	UpsertAttendanceDayEmpty(ctx context.Context, arg UpsertAttendanceDayEmptyParams) error
 	UpsertLeaveBalanceGrant(ctx context.Context, arg UpsertLeaveBalanceGrantParams) (LeaveBalance, error)
+	UpsertSubscription(ctx context.Context, arg UpsertSubscriptionParams) (Subscription, error)
 	UpsertUserCredential(ctx context.Context, arg UpsertUserCredentialParams) error
 }
 

@@ -12,6 +12,7 @@ import (
 	identityhttp "github.com/khanadnan10/orbit-hr-api/internal/modules/identity/transport/http"
 	leavehttp "github.com/khanadnan10/orbit-hr-api/internal/modules/leave/transport/http"
 	orghttp "github.com/khanadnan10/orbit-hr-api/internal/modules/organization/transport/http"
+	platformhttp "github.com/khanadnan10/orbit-hr-api/internal/modules/platform/transport/http"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/config"
 	httpx "github.com/khanadnan10/orbit-hr-api/internal/platform/http"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/security"
@@ -34,6 +35,7 @@ type Dependencies struct {
 	Employee       *employeehttp.Handler
 	Leave          *leavehttp.Handler
 	Attendance     *attendancehttp.Handler
+	Platform       *platformhttp.Handler
 }
 
 // NewRouter builds the root http.Handler with routes and baseline middleware.
@@ -143,6 +145,21 @@ func NewRouter(deps Dependencies) http.Handler {
 				middleware.Chain(http.HandlerFunc(deps.Attendance.ApproveCorrection), auth, tenant))
 			mux.Handle("POST /api/v1/attendance-corrections/{correctionID}/reject",
 				middleware.Chain(http.HandlerFunc(deps.Attendance.RejectCorrection), auth, tenant))
+		}
+
+		if deps.Platform != nil {
+			mux.Handle("GET /api/v1/platform/plans",
+				middleware.Chain(http.HandlerFunc(deps.Platform.ListPlans), auth, middleware.RequirePlatformOperator))
+			mux.Handle("POST /api/v1/platform/plans",
+				middleware.Chain(http.HandlerFunc(deps.Platform.CreatePlan), auth, middleware.RequirePlatformOperator))
+			mux.Handle("PUT /api/v1/platform/organizations/{organizationID}/subscription",
+				middleware.Chain(http.HandlerFunc(deps.Platform.AssignSubscription), auth, middleware.RequirePlatformOperator))
+			mux.Handle("POST /api/v1/platform/organizations/{organizationID}/support-access",
+				middleware.Chain(http.HandlerFunc(deps.Platform.GrantSupportAccess), auth, middleware.RequirePlatformOperator))
+			mux.Handle("POST /api/v1/platform/support-access/{grantID}/revoke",
+				middleware.Chain(http.HandlerFunc(deps.Platform.RevokeSupportAccess), auth, middleware.RequirePlatformOperator))
+			mux.Handle("GET /api/v1/subscription",
+				middleware.Chain(http.HandlerFunc(deps.Platform.GetOrganizationSubscription), auth, tenant))
 		}
 	}
 

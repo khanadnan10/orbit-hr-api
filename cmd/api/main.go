@@ -23,6 +23,8 @@ import (
 	"github.com/khanadnan10/orbit-hr-api/internal/modules/notification"
 	"github.com/khanadnan10/orbit-hr-api/internal/modules/organization"
 	orghttp "github.com/khanadnan10/orbit-hr-api/internal/modules/organization/transport/http"
+	"github.com/khanadnan10/orbit-hr-api/internal/modules/platform"
+	platformhttp "github.com/khanadnan10/orbit-hr-api/internal/modules/platform/transport/http"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/config"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/database"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/logger"
@@ -85,6 +87,8 @@ func run() error {
 	leaveHandler := leavehttp.NewHandler(leaveSvc)
 	attSvc := attendance.NewService(pool, auditRecorder, outboxRecorder)
 	attHandler := attendancehttp.NewHandler(attSvc)
+	platSvc := platform.NewService(pool, auditRecorder)
+	platHandler := platformhttp.NewHandler(platSvc)
 
 	router := app.NewRouter(app.Dependencies{
 		Config:         cfg,
@@ -97,6 +101,7 @@ func run() error {
 		Employee:       empHandler,
 		Leave:          leaveHandler,
 		Attendance:     attHandler,
+		Platform:       platHandler,
 	})
 
 	srv := &http.Server{

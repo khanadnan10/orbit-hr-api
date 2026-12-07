@@ -249,6 +249,19 @@ type OutboxEvent struct {
 	CreatedAt      time.Time
 }
 
+type Plan struct {
+	ID           uuid.UUID
+	Code         string
+	Name         string
+	MonthlyPrice pgtype.Numeric
+	Currency     string
+	MaxEmployees int32
+	Features     []byte
+	IsActive     bool
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
 type RefreshToken struct {
 	ID        uuid.UUID
 	FamilyID  uuid.UUID
@@ -258,6 +271,27 @@ type RefreshToken struct {
 	UsedAt    pgtype.Timestamptz
 	RevokedAt pgtype.Timestamptz
 	CreatedAt time.Time
+}
+
+type Subscription struct {
+	ID                 uuid.UUID
+	OrganizationID     uuid.UUID
+	PlanID             uuid.UUID
+	Status             string
+	CurrentPeriodStart time.Time
+	CurrentPeriodEnd   time.Time
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+}
+
+type SupportAccessGrant struct {
+	ID             uuid.UUID
+	OrganizationID uuid.UUID
+	OperatorUserID uuid.UUID
+	Reason         string
+	ExpiresAt      time.Time
+	RevokedAt      pgtype.Timestamptz
+	CreatedAt      time.Time
 }
 
 type User struct {
