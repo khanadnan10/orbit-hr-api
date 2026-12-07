@@ -50,6 +50,9 @@ func TestHealthAndReady(t *testing.T) {
 		if rec.Header().Get("X-Content-Type-Options") != "nosniff" {
 			t.Fatalf("missing nosniff header")
 		}
+		if rec.Header().Get("Content-Security-Policy") == "" {
+			t.Fatalf("missing Content-Security-Policy header")
+		}
 		if rec.Header().Get(middleware.RequestIDHeader) == "" {
 			t.Fatalf("expected X-Request-Id header")
 		}

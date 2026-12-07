@@ -66,6 +66,7 @@ func SecurityHeaders(maxBodyBytes int64) func(http.Handler) http.Handler {
 			w.Header().Set("X-Frame-Options", "DENY")
 			w.Header().Set("Referrer-Policy", "no-referrer")
 			w.Header().Set("Cache-Control", "no-store")
+			w.Header().Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
 
 			if maxBodyBytes > 0 && r.Body != nil {
 				r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
