@@ -34,9 +34,11 @@ kiri-up:
 		$(KIRI_DOCKER) run -d --name orbit-hr-mailpit -p 1025:1025 -p 8025:8025 axllent/mailpit:v1.24
 	@$(KIRI_DOCKER) start orbit-hr-adminer >/dev/null 2>&1 || \
 		$(KIRI_DOCKER) run -d --name orbit-hr-adminer -p 8081:8080 adminer:latest
+	@$(KIRI_DOCKER) start orbit-hr-swagger >/dev/null 2>&1 || \
+		$(KIRI_DOCKER) run -d --name orbit-hr-swagger -p 8082:8080 -e SWAGGER_JSON=/spec/openapi.yaml -v "$(CURDIR)/api/openapi:/spec:ro" swaggerapi/swagger-ui
 
 kiri-down:
-	@$(KIRI_DOCKER) stop orbit-hr-postgres orbit-hr-mailpit orbit-hr-adminer >/dev/null 2>&1 || true
+	@$(KIRI_DOCKER) stop orbit-hr-postgres orbit-hr-mailpit orbit-hr-adminer orbit-hr-swagger >/dev/null 2>&1 || true
 
 db-reset:
 	@$(KIRI_DOCKER) exec orbit-hr-postgres psql -U postgres -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'orbit_hr' AND pid <> pg_backend_pid();" >/dev/null

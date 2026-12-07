@@ -16,6 +16,7 @@ This starts:
 - **PostgreSQL 17**: `localhost:5432` (`postgres` / `postgres` / `orbit_hr`)
 - **Mailpit (Email UI)**: http://localhost:8025 (SMTP on `localhost:1025`)
 - **Adminer (Database UI)**: http://localhost:8081
+- **Swagger UI (OpenAPI)**: http://localhost:8082
   - **System**: `PostgreSQL`
   - **Server**: `172.17.0.2`
   - **Username**: `postgres`
