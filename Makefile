@@ -1,4 +1,7 @@
-.PHONY: fmt vet test build sqlc migrate-up migrate-status up down
+KIRI_DOCKER := DOCKER_CONFIG=/tmp DOCKER_HOST=unix://$(HOME)/.kiri/run/docker.sock /Applications/Kiri.app/Contents/Resources/bin/docker
+DATABASE_URL ?= postgres://postgres:postgres@localhost:5432/orbit_hr?sslmode=disable
+
+.PHONY: fmt vet test test-pg build sqlc migrate-up migrate-status kiri-up kiri-down bootstrap run-api run-worker
 
 fmt:
 	gofmt -w .
@@ -7,7 +10,10 @@ vet:
 	go vet ./...
 
 test:
-	go test -race ./...
+	go test -p 1 -race ./...
+
+test-pg:
+	DATABASE_URL="$(DATABASE_URL)" go test -p 1 -race -v ./...
 
 build:
 	go build ./...
@@ -16,13 +22,25 @@ sqlc:
 	sqlc generate
 
 migrate-up:
-	go run ./cmd/migrate up
+	DATABASE_URL="$(DATABASE_URL)" go run ./cmd/migrate up
 
 migrate-status:
-	go run ./cmd/migrate status
+	DATABASE_URL="$(DATABASE_URL)" go run ./cmd/migrate status
 
-up:
-	docker compose up -d
+kiri-up:
+	@$(KIRI_DOCKER) start orbit-hr-postgres >/dev/null 2>&1 || \
+		$(KIRI_DOCKER) run -d --name orbit-hr-postgres -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=orbit_hr -p 5432:5432 postgres:17-alpine
+	@$(KIRI_DOCKER) start orbit-hr-mailpit >/dev/null 2>&1 || \
+		$(KIRI_DOCKER) run -d --name orbit-hr-mailpit -p 1025:1025 -p 8025:8025 axllent/mailpit:v1.24
 
-down:
-	docker compose down
+kiri-down:
+	@$(KIRI_DOCKER) stop orbit-hr-postgres orbit-hr-mailpit >/dev/null 2>&1 || true
+
+bootstrap:
+	DATABASE_URL="$(DATABASE_URL)" go run ./cmd/bootstrap
+
+run-api:
+	DATABASE_URL="$(DATABASE_URL)" go run ./cmd/api
+
+run-worker:
+	DATABASE_URL="$(DATABASE_URL)" go run ./cmd/worker

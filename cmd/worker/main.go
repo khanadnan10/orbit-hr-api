@@ -5,14 +5,34 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
+	"github.com/khanadnan10/orbit-hr-api/generated/db"
 	"github.com/khanadnan10/orbit-hr-api/internal/modules/notification"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/config"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/database"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/logger"
+	"github.com/khanadnan10/orbit-hr-api/internal/platform/mail"
 )
+
+type smtpOutboxHandler struct {
+	sender mail.Sender
+	to     string
+	log    *slog.Logger
+}
+
+func (h *smtpOutboxHandler) Handle(ctx context.Context, ev db.OutboxEvent) error {
+	h.log.InfoContext(ctx, "dispatching outbox event via smtp",
+		slog.String("event_id", ev.ID.String()),
+		slog.String("event_type", ev.EventType),
+	)
+	if h.to == "" {
+		return nil
+	}
+	return h.sender.Send(ctx, h.to, "Orbit HR: "+ev.EventType, string(ev.Payload))
+}
 
 func main() {
 	if err := run(); err != nil {
@@ -41,7 +61,28 @@ func run() error {
 	}
 	defer pool.Close()
 
-	worker := notification.NewWorker(pool, notification.NewLogEventHandler(log), log)
+	var handler notification.EventHandler = notification.NewLogEventHandler(log)
+	if smtpHost := strings.TrimSpace(os.Getenv("SMTP_HOST")); smtpHost != "" {
+		port := strings.TrimSpace(os.Getenv("SMTP_PORT"))
+		if port == "" {
+			port = "1025"
+		}
+		sender := mail.NewSMTPSender(mail.SMTPConfig{
+			Host:     smtpHost,
+			Port:     port,
+			Username: os.Getenv("SMTP_USERNAME"),
+			Password: os.Getenv("SMTP_PASSWORD"),
+			From:     os.Getenv("SMTP_FROM"),
+		})
+		handler = &smtpOutboxHandler{
+			sender: sender,
+			to:     strings.TrimSpace(os.Getenv("SMTP_FALLBACK_TO")),
+			log:    log,
+		}
+		log.Info("worker using SMTP outbox handler", slog.String("host", smtpHost), slog.String("port", port))
+	}
+
+	worker := notification.NewWorker(pool, handler, log)
 	log.Info("outbox worker started")
 
 	ticker := time.NewTicker(2 * time.Second)
