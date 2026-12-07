@@ -32,9 +32,11 @@ kiri-up:
 		$(KIRI_DOCKER) run -d --name orbit-hr-postgres -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=orbit_hr -p 5432:5432 postgres:17-alpine
 	@$(KIRI_DOCKER) start orbit-hr-mailpit >/dev/null 2>&1 || \
 		$(KIRI_DOCKER) run -d --name orbit-hr-mailpit -p 1025:1025 -p 8025:8025 axllent/mailpit:v1.24
+	@$(KIRI_DOCKER) start orbit-hr-adminer >/dev/null 2>&1 || \
+		$(KIRI_DOCKER) run -d --name orbit-hr-adminer -p 8081:8080 adminer:latest
 
 kiri-down:
-	@$(KIRI_DOCKER) stop orbit-hr-postgres orbit-hr-mailpit >/dev/null 2>&1 || true
+	@$(KIRI_DOCKER) stop orbit-hr-postgres orbit-hr-mailpit orbit-hr-adminer >/dev/null 2>&1 || true
 
 bootstrap:
 	DATABASE_URL="$(DATABASE_URL)" go run ./cmd/bootstrap
