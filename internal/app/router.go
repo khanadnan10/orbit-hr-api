@@ -97,6 +97,8 @@ func NewRouter(deps Dependencies) http.Handler {
 				middleware.Chain(http.HandlerFunc(deps.Employee.List), auth, tenant))
 			mux.Handle("GET /api/v1/employees/export",
 				middleware.Chain(http.HandlerFunc(deps.Employee.Export), auth, tenant))
+			mux.Handle("GET /api/v1/employees/me",
+				middleware.Chain(http.HandlerFunc(deps.Employee.Me), auth, tenant))
 			mux.Handle("POST /api/v1/employees",
 				middleware.Chain(http.HandlerFunc(deps.Employee.Create), auth, tenant))
 			mux.Handle("GET /api/v1/employees/{employeeID}",
@@ -130,6 +132,8 @@ func NewRouter(deps Dependencies) http.Handler {
 				middleware.Chain(http.HandlerFunc(deps.Leave.ApproveRequest), auth, tenant))
 			mux.Handle("POST /api/v1/leave-requests/{requestID}/reject",
 				middleware.Chain(http.HandlerFunc(deps.Leave.RejectRequest), auth, tenant))
+			mux.Handle("POST /api/v1/leave-requests/{requestID}/cancel",
+				middleware.Chain(http.HandlerFunc(deps.Leave.CancelRequest), auth, tenant))
 		}
 
 		if deps.Attendance != nil {

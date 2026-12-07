@@ -223,6 +223,16 @@ paths:
       responses:
         "200":
           description: CSV file download
+  /api/v1/employees/me:
+    get:
+      summary: Get authenticated employee's own profile
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "200":
+          description: Employee profile
   /api/v1/employees/{employeeID}:
     get:
       summary: Get employee by ID
@@ -403,6 +413,22 @@ paths:
       responses:
         "200":
           description: Leave request rejected
+  /api/v1/leave-requests/{requestID}/cancel:
+    post:
+      summary: Cancel leave request and release balance
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+        - name: requestID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Leave request cancelled
   /api/v1/attendance-events:
     post:
       summary: Record attendance check-in or check-out event (supports Idempotency-Key)

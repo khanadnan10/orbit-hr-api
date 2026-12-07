@@ -275,4 +275,23 @@ func TestLeaveConcurrencyIdempotencyAndIsolation(t *testing.T) {
 	}); r.Code != http.StatusForbidden {
 		t.Fatalf("expected 403 for employee submitting leave for another employee, got %d", r.Code)
 	}
+
+	// 6. Cancel approved leave request restores balance and is idempotent
+	if r := doReq(t, router, http.MethodPost, "/api/v1/leave-requests/"+reqID+"/cancel", emp2Token, orgA, "", nil); r.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 when emp2 cancels empA leave, got %d", r.Code)
+	}
+	if r := doReq(t, router, http.MethodPost, "/api/v1/leave-requests/"+reqID+"/cancel", tokenA, orgA, "", map[string]string{"reason": "Plans changed"}); r.Code != http.StatusOK {
+		t.Fatalf("cancel approved leave failed: %d %s", r.Code, r.Body.String())
+	}
+	if r := doReq(t, router, http.MethodPost, "/api/v1/leave-requests/"+reqID+"/cancel", tokenA, orgA, "", nil); r.Code != http.StatusOK {
+		t.Fatalf("idempotent repeat cancel failed: %d", r.Code)
+	}
+	balAfterCancel := doReq(t, router, http.MethodGet, "/api/v1/employees/"+empA.String()+"/leave-balances?year=2026", tokenA, orgA, "", nil)
+	var balAfterBody struct {
+		Balances []leave.LeaveBalanceDTO `json:"balances"`
+	}
+	_ = json.NewDecoder(balAfterCancel.Body).Decode(&balAfterBody)
+	if len(balAfterBody.Balances) != 1 || balAfterBody.Balances[0].AvailableDays != "1.00" || balAfterBody.Balances[0].UsedDays != "0.00" {
+		t.Fatalf("expected available=1.00 used=0.00 after cancel, got %+v", balAfterBody.Balances)
+	}
 }

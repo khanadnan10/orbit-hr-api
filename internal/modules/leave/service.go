@@ -686,6 +686,124 @@ func (s *Service) DecideRequest(ctx context.Context, tc tenancy.TenantContext, r
 	return toLeaveRequestDTO(decided), nil
 }
 
+// CancelRequest cancels a pending or approved leave request and releases its days back to available_days.
+func (s *Service) CancelRequest(ctx context.Context, tc tenancy.TenantContext, requestID uuid.UUID, reason string) (LeaveRequestDTO, error) {
+	if !tc.HasPermission(tenancy.PermLeaveApply) {
+		return LeaveRequestDTO{}, ErrForbidden
+	}
+
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return LeaveRequestDTO{}, fmt.Errorf("begin tx: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	qtx := s.queries.WithTx(tx)
+	reqRow, err := qtx.GetLeaveRequestByIDForUpdate(ctx, db.GetLeaveRequestByIDForUpdateParams{
+		OrganizationID: tc.OrganizationID,
+		ID:             requestID,
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return LeaveRequestDTO{}, ErrNotFound
+		}
+		return LeaveRequestDTO{}, err
+	}
+
+	if err := s.requireSelfOrPrivileged(ctx, tc, reqRow.EmployeeID); err != nil {
+		return LeaveRequestDTO{}, err
+	}
+
+	if reqRow.Status == "cancelled" {
+		return toLeaveRequestDTO(reqRow), nil
+	}
+	if reqRow.Status != "pending" && reqRow.Status != "approved" {
+		return LeaveRequestDTO{}, fmt.Errorf("%w: cannot cancel %s leave request", ErrConflict, reqRow.Status)
+	}
+
+	year := int32(reqRow.StartDate.Time.Year())
+	bal, err := qtx.GetLeaveBalanceForUpdate(ctx, db.GetLeaveBalanceForUpdateParams{
+		OrganizationID: tc.OrganizationID,
+		EmployeeID:     reqRow.EmployeeID,
+		LeaveTypeID:    reqRow.LeaveTypeID,
+		Year:           year,
+	})
+	if err != nil {
+		return LeaveRequestDTO{}, fmt.Errorf("lock balance: %w", err)
+	}
+
+	daysH, _ := numericToHundredths(reqRow.DaysCount)
+	availH, _ := numericToHundredths(bal.AvailableDays)
+	pendH, _ := numericToHundredths(bal.PendingDays)
+	usedH, _ := numericToHundredths(bal.UsedDays)
+
+	if reqRow.Status == "pending" {
+		pendH -= daysH
+	} else {
+		usedH -= daysH
+	}
+	availH += daysH
+
+	if _, err := qtx.UpdateLeaveBalanceAmounts(ctx, db.UpdateLeaveBalanceAmountsParams{
+		OrganizationID: tc.OrganizationID,
+		EmployeeID:     reqRow.EmployeeID,
+		LeaveTypeID:    reqRow.LeaveTypeID,
+		Year:           year,
+		AvailableDays:  hundredthsToNumeric(availH),
+		PendingDays:    hundredthsToNumeric(pendH),
+		UsedDays:       hundredthsToNumeric(usedH),
+	}); err != nil {
+		return LeaveRequestDTO{}, fmt.Errorf("release balance: %w", err)
+	}
+
+	cancelled, err := qtx.DecideLeaveRequest(ctx, db.DecideLeaveRequestParams{
+		OrganizationID:  tc.OrganizationID,
+		ID:              requestID,
+		Status:          "cancelled",
+		DecidedByUserID: pgtype.UUID{Bytes: tc.UserID, Valid: true},
+		DecisionReason:  strings.TrimSpace(reason),
+	})
+	if err != nil {
+		return LeaveRequestDTO{}, err
+	}
+
+	if _, err := qtx.CreateLeaveBalanceLedger(ctx, db.CreateLeaveBalanceLedgerParams{
+		OrganizationID: tc.OrganizationID,
+		EmployeeID:     reqRow.EmployeeID,
+		LeaveTypeID:    reqRow.LeaveTypeID,
+		Year:           year,
+		EntryType:      "release",
+		DeltaDays:      hundredthsToNumeric(daysH),
+		ReferenceType:  "leave_request",
+		ReferenceID:    requestID.String(),
+		Reason:         strings.TrimSpace(reason),
+		ActorUserID:    pgtype.UUID{Bytes: tc.UserID, Valid: true},
+	}); err != nil {
+		return LeaveRequestDTO{}, fmt.Errorf("insert release ledger: %w", err)
+	}
+
+	if err := s.audit.Record(ctx, qtx, audit.Entry{
+		OrganizationID: &tc.OrganizationID,
+		ActorUserID:    &tc.UserID,
+		Action:         "leave_request.cancelled",
+		ResourceType:   "leave_request",
+		ResourceID:     requestID.String(),
+	}); err != nil {
+		return LeaveRequestDTO{}, err
+	}
+
+	if err := s.outbox.Enqueue(ctx, qtx, &tc.OrganizationID, "leave.cancelled", "leave_cancel:"+requestID.String(), map[string]any{
+		"leave_request_id": requestID.String(),
+	}); err != nil {
+		return LeaveRequestDTO{}, err
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return LeaveRequestDTO{}, fmt.Errorf("commit tx: %w", err)
+	}
+	return toLeaveRequestDTO(cancelled), nil
+}
+
 func (s *Service) ListRequests(ctx context.Context, tc tenancy.TenantContext, empID *uuid.UUID, status string, limit, offset int32) ([]LeaveRequestDTO, error) {
 	if !tc.HasPermission(tenancy.PermLeaveRead) {
 		return nil, ErrForbidden

@@ -246,6 +246,33 @@ func (h *Handler) RejectRequest(w http.ResponseWriter, r *http.Request) {
 	h.decide(w, r, "rejected")
 }
 
+func (h *Handler) CancelRequest(w http.ResponseWriter, r *http.Request) {
+	tc, ok := tenancy.FromContext(r.Context())
+	if !ok {
+		httpx.WriteError(w, r, http.StatusForbidden, "FORBIDDEN", "Tenant context required.")
+		return
+	}
+	reqID, err := uuid.Parse(r.PathValue("requestID"))
+	if err != nil {
+		httpx.WriteError(w, r, http.StatusBadRequest, "INVALID_ID", "Invalid leave request ID.")
+		return
+	}
+	var req struct {
+		Reason string `json:"reason"`
+	}
+	if r.ContentLength != 0 {
+		if !decodeJSON(w, r, &req) {
+			return
+		}
+	}
+	out, err := h.svc.CancelRequest(r.Context(), tc, reqID, req.Reason)
+	if err != nil {
+		writeErr(w, r, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"leave_request": out})
+}
+
 func (h *Handler) decide(w http.ResponseWriter, r *http.Request, decision string) {
 	tc, ok := tenancy.FromContext(r.Context())
 	if !ok {

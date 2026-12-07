@@ -84,6 +84,20 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"employee": emp})
 }
 
+func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
+	tc, ok := tenancy.FromContext(r.Context())
+	if !ok {
+		httpx.WriteError(w, r, http.StatusForbidden, "FORBIDDEN", "Tenant context required.")
+		return
+	}
+	emp, err := h.svc.GetMyProfile(r.Context(), tc)
+	if err != nil {
+		writeErr(w, r, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"employee": emp})
+}
+
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	tc, ok := tenancy.FromContext(r.Context())
 	if !ok {

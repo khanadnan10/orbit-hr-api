@@ -169,6 +169,21 @@ func (s *Service) GetByID(ctx context.Context, tc tenancy.TenantContext, employe
 	return toDTO(row), nil
 }
 
+// GetMyProfile returns the employee record linked to the authenticated user in tc.OrganizationID.
+func (s *Service) GetMyProfile(ctx context.Context, tc tenancy.TenantContext) (EmployeeDTO, error) {
+	row, err := s.queries.GetEmployeeByUserID(ctx, db.GetEmployeeByUserIDParams{
+		OrganizationID: tc.OrganizationID,
+		UserID:         pgtype.UUID{Bytes: tc.UserID, Valid: true},
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return EmployeeDTO{}, ErrNotFound
+		}
+		return EmployeeDTO{}, fmt.Errorf("get my employee profile: %w", err)
+	}
+	return toDTO(row), nil
+}
+
 type ListFilter struct {
 	Query         string
 	Status        string

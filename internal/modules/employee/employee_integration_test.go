@@ -337,5 +337,10 @@ func TestEmployeeDirectoryIsolationAndInvariants(t *testing.T) {
 	if ct := expRes.Header().Get("Content-Type"); ct != "text/csv; charset=utf-8" {
 		t.Fatalf("unexpected export content-type: %q", ct)
 	}
+
+	// 9. /employees/me returns 404 when user is not linked to an employee record
+	if r := doJSON(t, router, http.MethodGet, "/api/v1/employees/me", tokenA, orgA, nil); r.Code != http.StatusNotFound {
+		t.Fatalf("expected 404 for unlinked user /employees/me, got %d", r.Code)
+	}
 	_ = uuid.Nil
 }
