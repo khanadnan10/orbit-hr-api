@@ -294,4 +294,15 @@ func TestLeaveConcurrencyIdempotencyAndIsolation(t *testing.T) {
 	if len(balAfterBody.Balances) != 1 || balAfterBody.Balances[0].AvailableDays != "1.00" || balAfterBody.Balances[0].UsedDays != "0.00" {
 		t.Fatalf("expected available=1.00 used=0.00 after cancel, got %+v", balAfterBody.Balances)
 	}
+
+	// 7. DB hardening checks: append-only triggers & non-negative balance constraint
+	if _, err := pool.Exec(ctx, "DELETE FROM audit_logs"); err == nil {
+		t.Fatalf("expected DELETE on audit_logs to be rejected by trigger")
+	}
+	if _, err := pool.Exec(ctx, "UPDATE leave_balance_ledger SET delta_days = 0"); err == nil {
+		t.Fatalf("expected UPDATE on leave_balance_ledger to be rejected by trigger")
+	}
+	if _, err := pool.Exec(ctx, "UPDATE leave_balances SET pending_days = -1"); err == nil {
+		t.Fatalf("expected negative pending_days to be rejected by CHECK constraint")
+	}
 }
