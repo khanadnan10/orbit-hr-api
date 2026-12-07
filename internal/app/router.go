@@ -15,6 +15,7 @@ import (
 	platformhttp "github.com/khanadnan10/orbit-hr-api/internal/modules/platform/transport/http"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/config"
 	httpx "github.com/khanadnan10/orbit-hr-api/internal/platform/http"
+	"github.com/khanadnan10/orbit-hr-api/internal/platform/metrics"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/security"
 )
 
@@ -28,6 +29,7 @@ type Dependencies struct {
 	Config         config.Config
 	Logger         *slog.Logger
 	DB             ReadinessChecker
+	Metrics        *metrics.Collector
 	JWT            *security.JWTManager
 	TenantResolver middleware.TenantResolver
 	Identity       *identityhttp.Handler
@@ -44,6 +46,9 @@ func NewRouter(deps Dependencies) http.Handler {
 
 	mux.HandleFunc("GET /health", handleHealth)
 	mux.HandleFunc("GET /ready", handleReady(deps.DB))
+	if deps.Metrics != nil {
+		mux.HandleFunc("GET /metrics", deps.Metrics.Handler)
+	}
 
 	if deps.Identity != nil && deps.JWT != nil && deps.TenantResolver != nil {
 		auth := middleware.Authenticate(deps.JWT)
@@ -167,14 +172,17 @@ func NewRouter(deps Dependencies) http.Handler {
 		}
 	}
 
-	return middleware.Chain(
-		mux,
+	mws := []func(http.Handler) http.Handler{
 		middleware.RequestID,
 		middleware.Recover(deps.Logger),
 		middleware.AccessLog(deps.Logger),
 		middleware.SecurityHeaders(deps.Config.MaxBodyBytes),
 		middleware.CORS(deps.Config.CORSAllowedOrigins),
-	)
+	}
+	if deps.Metrics != nil {
+		mws = append(mws, deps.Metrics.Middleware)
+	}
+	return middleware.Chain(mux, mws...)
 }
 
 func handleHealth(w http.ResponseWriter, _ *http.Request) {

@@ -9,11 +9,6 @@ services:
     read_only: true
     security_opt:
       - no-new-privileges:true
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/health >/dev/null 2>&1 || exit 1"]
-      interval: 15s
-      timeout: 3s
-      retries: 3
 
   worker:
     build:

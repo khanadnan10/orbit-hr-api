@@ -5,12 +5,11 @@ COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -o /out/api ./cmd/api
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -o /out/migrate ./cmd/migrate
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/api ./cmd/api
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/migrate ./cmd/migrate
 
-FROM alpine:3.21
-RUN adduser -D -H -u 10001 appuser
-USER appuser
+FROM gcr.io/distroless/static-debian12:nonroot
+USER nonroot:nonroot
 WORKDIR /app
 
 COPY --from=builder /out/api /app/api

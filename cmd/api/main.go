@@ -28,6 +28,7 @@ import (
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/config"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/database"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/logger"
+	"github.com/khanadnan10/orbit-hr-api/internal/platform/metrics"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/security"
 )
 
@@ -94,6 +95,7 @@ func run() error {
 		Config:         cfg,
 		Logger:         log,
 		DB:             pool,
+		Metrics:        metrics.NewCollector(pool),
 		JWT:            jwtMgr,
 		TenantResolver: identitySvc,
 		Identity:       identityHandler,

@@ -15,6 +15,7 @@ import (
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/config"
 	httpx "github.com/khanadnan10/orbit-hr-api/internal/platform/http"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/logger"
+	"github.com/khanadnan10/orbit-hr-api/internal/platform/metrics"
 )
 
 type stubChecker struct {
@@ -32,8 +33,9 @@ func testRouter(db app.ReadinessChecker) http.Handler {
 			MaxBodyBytes:       1024,
 			CORSAllowedOrigins: []string{"https://app.example.com"},
 		},
-		Logger: logger.NewWithWriter(io.Discard, "orbit-hr-api", "test", slog.LevelInfo),
-		DB:     db,
+		Logger:  logger.NewWithWriter(io.Discard, "orbit-hr-api", "test", slog.LevelInfo),
+		DB:      db,
+		Metrics: metrics.NewCollector(nil),
 	})
 }
 
@@ -143,4 +145,44 @@ func TestRecoverMiddleware(t *testing.T) {
 	if env.Error.Code != "INTERNAL_ERROR" {
 		t.Fatalf("expected INTERNAL_ERROR, got %q", env.Error.Code)
 	}
+}
+
+func TestMetricsEndpoint(t *testing.T) {
+	h := testRouter(stubChecker{})
+
+	req1 := httptest.NewRequest(http.MethodGet, "/health", nil)
+	h.ServeHTTP(httptest.NewRecorder(), req1)
+
+	req2 := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req2)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 on /metrics, got %d", rec.Code)
+	}
+	if body := rec.Body.String(); !containsAll(body, "orbit_http_requests_total{class=\"2xx\"} 1", "orbit_http_request_duration_ms_count 1") {
+		t.Fatalf("unexpected metrics body:\n%s", body)
+	}
+}
+
+func containsAll(s string, subs ...string) bool {
+	for _, sub := range subs {
+		if !bytesContains(s, sub) {
+			return false
+		}
+	}
+	return true
+}
+
+func bytesContains(s, sub string) bool {
+	return len(s) >= len(sub) && (s == sub || indexStr(s, sub) >= 0)
+}
+
+func indexStr(s, sub string) int {
+	for i := 0; i <= len(s)-len(sub); i++ {
+		if s[i:i+len(sub)] == sub {
+			return i
+		}
+	}
+	return -1
 }
