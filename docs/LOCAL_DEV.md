@@ -118,3 +118,11 @@ Check:
 ```bash
 make test-pg
 ```
+
+## 7. Reset / Drop Local Database
+
+```bash
+make db-reset
+make migrate-up
+BOOTSTRAP_EMAIL='ops@orbit.local' BOOTSTRAP_PASSWORD='OpsPassword!123' make bootstrap
+```

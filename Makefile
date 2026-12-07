@@ -1,7 +1,7 @@
 KIRI_DOCKER := DOCKER_CONFIG=/tmp DOCKER_HOST=unix://$(HOME)/.kiri/run/docker.sock /Applications/Kiri.app/Contents/Resources/bin/docker
 DATABASE_URL ?= postgres://postgres:postgres@localhost:5432/orbit_hr?sslmode=disable
 
-.PHONY: fmt vet test test-pg build sqlc migrate-up migrate-status kiri-up kiri-down bootstrap run-api run-worker
+.PHONY: fmt vet test test-pg build sqlc migrate-up migrate-status kiri-up kiri-down db-reset bootstrap run-api run-worker
 
 fmt:
 	gofmt -w .
@@ -37,6 +37,11 @@ kiri-up:
 
 kiri-down:
 	@$(KIRI_DOCKER) stop orbit-hr-postgres orbit-hr-mailpit orbit-hr-adminer >/dev/null 2>&1 || true
+
+db-reset:
+	@$(KIRI_DOCKER) exec orbit-hr-postgres psql -U postgres -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'orbit_hr' AND pid <> pg_backend_pid();" >/dev/null
+	@$(KIRI_DOCKER) exec orbit-hr-postgres psql -U postgres -c "DROP DATABASE IF EXISTS orbit_hr;"
+	@$(KIRI_DOCKER) exec orbit-hr-postgres psql -U postgres -c "CREATE DATABASE orbit_hr;"
 
 bootstrap:
 	DATABASE_URL="$(DATABASE_URL)" go run ./cmd/bootstrap
