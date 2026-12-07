@@ -1,0 +1,180 @@
+package app
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+	"time"
+
+	"github.com/khanadnan10/orbit-hr-api/internal/middleware"
+	attendancehttp "github.com/khanadnan10/orbit-hr-api/internal/modules/attendance/transport/http"
+	employeehttp "github.com/khanadnan10/orbit-hr-api/internal/modules/employee/transport/http"
+	identityhttp "github.com/khanadnan10/orbit-hr-api/internal/modules/identity/transport/http"
+	leavehttp "github.com/khanadnan10/orbit-hr-api/internal/modules/leave/transport/http"
+	orghttp "github.com/khanadnan10/orbit-hr-api/internal/modules/organization/transport/http"
+	"github.com/khanadnan10/orbit-hr-api/internal/platform/config"
+	httpx "github.com/khanadnan10/orbit-hr-api/internal/platform/http"
+	"github.com/khanadnan10/orbit-hr-api/internal/platform/security"
+)
+
+// ReadinessChecker checks whether a backing dependency (such as PostgreSQL) is reachable.
+type ReadinessChecker interface {
+	Ping(ctx context.Context) error
+}
+
+// Dependencies holds the runtime dependencies required by the HTTP router.
+type Dependencies struct {
+	Config         config.Config
+	Logger         *slog.Logger
+	DB             ReadinessChecker
+	JWT            *security.JWTManager
+	TenantResolver middleware.TenantResolver
+	Identity       *identityhttp.Handler
+	Organization   *orghttp.Handler
+	Employee       *employeehttp.Handler
+	Leave          *leavehttp.Handler
+	Attendance     *attendancehttp.Handler
+}
+
+// NewRouter builds the root http.Handler with routes and baseline middleware.
+func NewRouter(deps Dependencies) http.Handler {
+	mux := http.NewServeMux()
+
+	mux.HandleFunc("GET /health", handleHealth)
+	mux.HandleFunc("GET /ready", handleReady(deps.DB))
+
+	if deps.Identity != nil && deps.JWT != nil && deps.TenantResolver != nil {
+		auth := middleware.Authenticate(deps.JWT)
+		tenant := middleware.RequireTenant(deps.TenantResolver)
+		authLimiter := middleware.NewRateLimiter(30, 10)
+
+		// Public auth & invitation acceptance (rate-limited)
+		mux.Handle("POST /api/v1/auth/login", authLimiter.Limit(http.HandlerFunc(deps.Identity.Login)))
+		mux.Handle("POST /api/v1/auth/refresh", authLimiter.Limit(http.HandlerFunc(deps.Identity.Refresh)))
+		mux.HandleFunc("POST /api/v1/auth/logout", deps.Identity.Logout)
+		mux.Handle("POST /api/v1/invitations/accept", authLimiter.Limit(http.HandlerFunc(deps.Identity.AcceptInvitation)))
+
+		// Authenticated user self-service
+		mux.Handle("GET /api/v1/me", auth(http.HandlerFunc(deps.Identity.Me)))
+
+		// Platform operator endpoints
+		mux.Handle("POST /api/v1/platform/organizations",
+			middleware.Chain(http.HandlerFunc(deps.Identity.ProvisionOrganization), auth, middleware.RequirePlatformOperator))
+		mux.Handle("PATCH /api/v1/platform/organizations/{organizationID}/status",
+			middleware.Chain(http.HandlerFunc(deps.Identity.UpdateOrganizationStatus), auth, middleware.RequirePlatformOperator))
+
+		// Tenant-scoped organization endpoints
+		mux.Handle("GET /api/v1/organization",
+			middleware.Chain(http.HandlerFunc(deps.Identity.GetOrganization), auth, tenant))
+		mux.Handle("GET /api/v1/memberships",
+			middleware.Chain(http.HandlerFunc(deps.Identity.ListMemberships), auth, tenant))
+		mux.Handle("POST /api/v1/memberships/invite",
+			middleware.Chain(http.HandlerFunc(deps.Identity.InviteMember), auth, tenant))
+		mux.Handle("PATCH /api/v1/memberships/{membershipID}",
+			middleware.Chain(http.HandlerFunc(deps.Identity.UpdateMembership), auth, tenant))
+		mux.Handle("GET /api/v1/audit-logs",
+			middleware.Chain(http.HandlerFunc(deps.Identity.ListAuditLogs), auth, tenant))
+
+		if deps.Organization != nil {
+			mux.Handle("GET /api/v1/departments",
+				middleware.Chain(http.HandlerFunc(deps.Organization.ListDepartments), auth, tenant))
+			mux.Handle("POST /api/v1/departments",
+				middleware.Chain(http.HandlerFunc(deps.Organization.CreateDepartment), auth, tenant))
+			mux.Handle("GET /api/v1/designations",
+				middleware.Chain(http.HandlerFunc(deps.Organization.ListDesignations), auth, tenant))
+			mux.Handle("POST /api/v1/designations",
+				middleware.Chain(http.HandlerFunc(deps.Organization.CreateDesignation), auth, tenant))
+			mux.Handle("GET /api/v1/locations",
+				middleware.Chain(http.HandlerFunc(deps.Organization.ListLocations), auth, tenant))
+			mux.Handle("POST /api/v1/locations",
+				middleware.Chain(http.HandlerFunc(deps.Organization.CreateLocation), auth, tenant))
+		}
+
+		if deps.Employee != nil {
+			mux.Handle("GET /api/v1/employees",
+				middleware.Chain(http.HandlerFunc(deps.Employee.List), auth, tenant))
+			mux.Handle("GET /api/v1/employees/export",
+				middleware.Chain(http.HandlerFunc(deps.Employee.Export), auth, tenant))
+			mux.Handle("POST /api/v1/employees",
+				middleware.Chain(http.HandlerFunc(deps.Employee.Create), auth, tenant))
+			mux.Handle("GET /api/v1/employees/{employeeID}",
+				middleware.Chain(http.HandlerFunc(deps.Employee.Get), auth, tenant))
+			mux.Handle("PATCH /api/v1/employees/{employeeID}",
+				middleware.Chain(http.HandlerFunc(deps.Employee.Update), auth, tenant))
+			mux.Handle("POST /api/v1/employees/{employeeID}/deactivate",
+				middleware.Chain(http.HandlerFunc(deps.Employee.Deactivate), auth, tenant))
+			mux.Handle("GET /api/v1/employees/{employeeID}/history",
+				middleware.Chain(http.HandlerFunc(deps.Employee.History), auth, tenant))
+		}
+
+		if deps.Leave != nil {
+			mux.Handle("GET /api/v1/leave-types",
+				middleware.Chain(http.HandlerFunc(deps.Leave.ListLeaveTypes), auth, tenant))
+			mux.Handle("POST /api/v1/leave-types",
+				middleware.Chain(http.HandlerFunc(deps.Leave.CreateLeaveType), auth, tenant))
+			mux.Handle("GET /api/v1/holidays",
+				middleware.Chain(http.HandlerFunc(deps.Leave.ListHolidays), auth, tenant))
+			mux.Handle("POST /api/v1/holidays",
+				middleware.Chain(http.HandlerFunc(deps.Leave.CreateHoliday), auth, tenant))
+			mux.Handle("POST /api/v1/leave-balances/grant",
+				middleware.Chain(http.HandlerFunc(deps.Leave.GrantBalance), auth, tenant))
+			mux.Handle("GET /api/v1/employees/{employeeID}/leave-balances",
+				middleware.Chain(http.HandlerFunc(deps.Leave.ListEmployeeBalances), auth, tenant))
+			mux.Handle("GET /api/v1/leave-requests",
+				middleware.Chain(http.HandlerFunc(deps.Leave.ListRequests), auth, tenant))
+			mux.Handle("POST /api/v1/leave-requests",
+				middleware.Chain(http.HandlerFunc(deps.Leave.SubmitRequest), auth, tenant))
+			mux.Handle("POST /api/v1/leave-requests/{requestID}/approve",
+				middleware.Chain(http.HandlerFunc(deps.Leave.ApproveRequest), auth, tenant))
+			mux.Handle("POST /api/v1/leave-requests/{requestID}/reject",
+				middleware.Chain(http.HandlerFunc(deps.Leave.RejectRequest), auth, tenant))
+		}
+
+		if deps.Attendance != nil {
+			mux.Handle("POST /api/v1/attendance-events",
+				middleware.Chain(http.HandlerFunc(deps.Attendance.RecordEvent), auth, tenant))
+			mux.Handle("GET /api/v1/attendance-days",
+				middleware.Chain(http.HandlerFunc(deps.Attendance.ListDays), auth, tenant))
+			mux.Handle("GET /api/v1/attendance-corrections",
+				middleware.Chain(http.HandlerFunc(deps.Attendance.ListCorrections), auth, tenant))
+			mux.Handle("POST /api/v1/attendance-corrections",
+				middleware.Chain(http.HandlerFunc(deps.Attendance.RequestCorrection), auth, tenant))
+			mux.Handle("POST /api/v1/attendance-corrections/{correctionID}/approve",
+				middleware.Chain(http.HandlerFunc(deps.Attendance.ApproveCorrection), auth, tenant))
+			mux.Handle("POST /api/v1/attendance-corrections/{correctionID}/reject",
+				middleware.Chain(http.HandlerFunc(deps.Attendance.RejectCorrection), auth, tenant))
+		}
+	}
+
+	return middleware.Chain(
+		mux,
+		middleware.RequestID,
+		middleware.Recover(deps.Logger),
+		middleware.AccessLog(deps.Logger),
+		middleware.SecurityHeaders(deps.Config.MaxBodyBytes),
+		middleware.CORS(deps.Config.CORSAllowedOrigins),
+	)
+}
+
+func handleHealth(w http.ResponseWriter, _ *http.Request) {
+	httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+func handleReady(db ReadinessChecker) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if db == nil {
+			httpx.WriteError(w, r, http.StatusServiceUnavailable, "DEPENDENCY_UNAVAILABLE", "Database is not configured.")
+			return
+		}
+
+		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer cancel()
+
+		if err := db.Ping(ctx); err != nil {
+			httpx.WriteError(w, r, http.StatusServiceUnavailable, "DEPENDENCY_UNAVAILABLE", "Database is not ready.")
+			return
+		}
+
+		httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "ready"})
+	}
+}

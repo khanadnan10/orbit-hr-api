@@ -1,0 +1,490 @@
+openapi: 3.1.0
+info:
+  title: Orbit HR API
+  version: 0.1.0
+  description: Multi-tenant Workforce HRMS backend API
+servers:
+  - url: http://localhost:8080
+paths:
+  /health:
+    get:
+      summary: Liveness probe
+      responses:
+        "200":
+          description: Service is alive
+  /ready:
+    get:
+      summary: Readiness probe
+      responses:
+        "200":
+          description: Service and database are ready
+        "503":
+          description: Database unavailable
+  /api/v1/auth/login:
+    post:
+      summary: Authenticate user and issue access + refresh tokens
+      responses:
+        "200":
+          description: Authenticated
+        "401":
+          description: Invalid credentials
+  /api/v1/auth/refresh:
+    post:
+      summary: Rotate refresh token and issue new access token
+      responses:
+        "200":
+          description: Rotated tokens
+        "401":
+          description: Invalid, expired, or reused token
+  /api/v1/auth/logout:
+    post:
+      summary: Revoke refresh token family
+      responses:
+        "204":
+          description: Logged out
+  /api/v1/invitations/accept:
+    post:
+      summary: Accept organization invitation and set password
+      responses:
+        "200":
+          description: Membership activated
+  /api/v1/me:
+    get:
+      summary: Get current authenticated user and memberships
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: User profile and memberships
+  /api/v1/platform/organizations:
+    post:
+      summary: Provision a new organization and initial owner (platform operator only)
+      security:
+        - bearerAuth: []
+      responses:
+        "201":
+          description: Organization provisioned
+        "403":
+          description: Forbidden
+  /api/v1/platform/organizations/{organizationID}/status:
+    patch:
+      summary: Update organization lifecycle status (platform operator only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: organizationID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Organization status updated
+  /api/v1/organization:
+    get:
+      summary: Get current organization details
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "200":
+          description: Organization details
+  /api/v1/memberships:
+    get:
+      summary: List organization memberships
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "200":
+          description: Paginated memberships
+  /api/v1/memberships/invite:
+    post:
+      summary: Invite a member to the organization
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "201":
+          description: Invitation created
+  /api/v1/memberships/{membershipID}:
+    patch:
+      summary: Update membership role or status within the organization
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+        - name: membershipID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Membership updated
+  /api/v1/audit-logs:
+    get:
+      summary: List tenant-scoped audit logs
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "200":
+          description: Paginated audit logs
+  /api/v1/departments:
+    get:
+      summary: List departments
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "200":
+          description: Paginated departments
+    post:
+      summary: Create department
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "201":
+          description: Department created
+  /api/v1/designations:
+    get:
+      summary: List designations
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "200":
+          description: Paginated designations
+    post:
+      summary: Create designation
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "201":
+          description: Designation created
+  /api/v1/locations:
+    get:
+      summary: List locations
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "200":
+          description: Paginated locations
+    post:
+      summary: Create location
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "201":
+          description: Location created
+  /api/v1/employees:
+    get:
+      summary: Search, filter, and list employees
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "200":
+          description: Paginated employees
+    post:
+      summary: Create employee
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "201":
+          description: Employee created
+  /api/v1/employees/export:
+    get:
+      summary: Export tenant-scoped employees as CSV
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "200":
+          description: CSV file download
+  /api/v1/employees/{employeeID}:
+    get:
+      summary: Get employee by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+        - name: employeeID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Employee details
+        "404":
+          description: Employee not found
+    patch:
+      summary: Update employee and record change history
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+        - name: employeeID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Employee updated
+  /api/v1/employees/{employeeID}/deactivate:
+    post:
+      summary: Deactivate employee
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+        - name: employeeID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Employee deactivated
+  /api/v1/employees/{employeeID}/history:
+    get:
+      summary: List employee change history
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+        - name: employeeID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Paginated change history
+  /api/v1/leave-types:
+    get:
+      summary: List leave types
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "200":
+          description: Paginated leave types
+    post:
+      summary: Create leave type
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "201":
+          description: Leave type created
+  /api/v1/holidays:
+    get:
+      summary: List holidays
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "200":
+          description: Holidays in date range
+    post:
+      summary: Create holiday
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "201":
+          description: Holiday created
+  /api/v1/leave-balances/grant:
+    post:
+      summary: Grant leave balance to an employee
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "200":
+          description: Balance granted
+  /api/v1/employees/{employeeID}/leave-balances:
+    get:
+      summary: Get employee leave balances for a year
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+        - name: employeeID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Employee leave balances
+  /api/v1/leave-requests:
+    get:
+      summary: List leave requests
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "200":
+          description: Paginated leave requests
+    post:
+      summary: Submit leave request (supports Idempotency-Key)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "201":
+          description: Leave request submitted
+  /api/v1/leave-requests/{requestID}/approve:
+    post:
+      summary: Approve leave request
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+        - name: requestID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Leave request approved
+  /api/v1/leave-requests/{requestID}/reject:
+    post:
+      summary: Reject leave request
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+        - name: requestID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Leave request rejected
+  /api/v1/attendance-events:
+    post:
+      summary: Record attendance check-in or check-out event (supports Idempotency-Key)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "201":
+          description: Attendance event recorded
+  /api/v1/attendance-days:
+    get:
+      summary: List daily attendance summaries
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "200":
+          description: Paginated attendance days
+  /api/v1/attendance-corrections:
+    get:
+      summary: List attendance regularization requests
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "200":
+          description: Paginated attendance corrections
+    post:
+      summary: Request attendance regularization
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "201":
+          description: Attendance correction created
+  /api/v1/attendance-corrections/{correctionID}/approve:
+    post:
+      summary: Approve attendance correction
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+        - name: correctionID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Attendance correction approved
+  /api/v1/attendance-corrections/{correctionID}/reject:
+    post:
+      summary: Reject attendance correction
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+        - name: correctionID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Attendance correction rejected
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    OrganizationId:
+      name: X-Organization-Id
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid

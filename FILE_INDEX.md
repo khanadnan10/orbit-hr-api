@@ -1,0 +1,33 @@
+# File Index
+
+- `.agents/skills/backend-task/SKILL.md`
+- `.agents/skills/code-review/SKILL.md`
+- `.agents/skills/go-standards/SKILL.md`
+- `.agents/skills/http-api/SKILL.md`
+- `.agents/skills/postgres-sqlc/SKILL.md`
+- `.agents/skills/tenant-security/SKILL.md`
+- `.agents/skills/testing/SKILL.md`
+- `.claude/skills/backend-task/SKILL.md`
+- `.claude/skills/postgres-sqlc/SKILL.md`
+- `.claude/skills/tenant-security/SKILL.md`
+- `.claude/skills/testing/SKILL.md`
+- `.github/copilot-instructions.md`
+- `AGENTS.md`
+- `README.md`
+- `docs/API_STANDARDS.md`
+- `docs/ARCHITECTURE.md`
+- `docs/DATABASE_DESIGN.md`
+- `docs/DEPLOYMENT.md`
+- `docs/ENVIRONMENTS.md`
+- `docs/FEATURES.md`
+- `docs/MULTI_TENANCY.md`
+- `docs/OBSERVABILITY.md`
+- `docs/OPERATIONS.md`
+- `docs/PRD.md`
+- `docs/ROADMAP.md`
+- `docs/SECURITY.md`
+- `docs/TESTING.md`
+- `docs/decisions/001-modular-monolith.md`
+- `docs/decisions/002-multi-tenancy.md`
+- `docs/decisions/003-http-standard-library.md`
+- `docs/decisions/004-neon-cloudflare.md`
