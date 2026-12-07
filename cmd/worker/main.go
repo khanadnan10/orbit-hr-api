@@ -74,12 +74,16 @@ func run() error {
 			Password: os.Getenv("SMTP_PASSWORD"),
 			From:     os.Getenv("SMTP_FROM"),
 		})
+		to := strings.TrimSpace(os.Getenv("SMTP_FALLBACK_TO"))
+		if to == "" && cfg.AppEnv == "local" {
+			to = "dev@orbit-hr.local"
+		}
 		handler = &smtpOutboxHandler{
 			sender: sender,
-			to:     strings.TrimSpace(os.Getenv("SMTP_FALLBACK_TO")),
+			to:     to,
 			log:    log,
 		}
-		log.Info("worker using SMTP outbox handler", slog.String("host", smtpHost), slog.String("port", port))
+		log.Info("worker using SMTP outbox handler", slog.String("host", smtpHost), slog.String("port", port), slog.String("to", to))
 	}
 
 	worker := notification.NewWorker(pool, handler, log)
