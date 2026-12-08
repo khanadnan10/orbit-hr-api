@@ -131,6 +131,25 @@ type EmployeeDocument struct {
 	CreatedAt        time.Time
 }
 
+type ExpenseClaim struct {
+	ID                uuid.UUID
+	OrganizationID    uuid.UUID
+	EmployeeID        uuid.UUID
+	Category          string
+	Amount            pgtype.Numeric
+	Currency          string
+	ExpenseDate       pgtype.Date
+	Description       string
+	ReceiptDocumentID pgtype.UUID
+	Status            string
+	IdempotencyKey    pgtype.Text
+	DecidedByUserID   pgtype.UUID
+	DecidedAt         pgtype.Timestamptz
+	DecisionReason    string
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+}
+
 type Holiday struct {
 	ID             uuid.UUID
 	OrganizationID uuid.UUID

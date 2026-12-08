@@ -647,6 +647,73 @@ paths:
       responses:
         "204":
           description: Document deleted
+  /api/v1/expense-claims:
+    get:
+      summary: List expense claims
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "200":
+          description: Paginated expense claims
+    post:
+      summary: Submit expense claim (supports Idempotency-Key)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "201":
+          description: Expense claim submitted
+  /api/v1/expense-claims/{claimID}/approve:
+    post:
+      summary: Approve expense claim
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+        - name: claimID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Expense claim approved
+  /api/v1/expense-claims/{claimID}/reject:
+    post:
+      summary: Reject expense claim
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+        - name: claimID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Expense claim rejected
+  /api/v1/expense-claims/{claimID}/reimburse:
+    post:
+      summary: Mark approved expense claim as reimbursed
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+        - name: claimID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Expense claim reimbursed
 components:
   securitySchemes:
     bearerAuth:

@@ -18,6 +18,8 @@ import (
 	documenthttp "github.com/khanadnan10/orbit-hr-api/internal/modules/document/transport/http"
 	"github.com/khanadnan10/orbit-hr-api/internal/modules/employee"
 	employeehttp "github.com/khanadnan10/orbit-hr-api/internal/modules/employee/transport/http"
+	"github.com/khanadnan10/orbit-hr-api/internal/modules/expense"
+	expensehttp "github.com/khanadnan10/orbit-hr-api/internal/modules/expense/transport/http"
 	"github.com/khanadnan10/orbit-hr-api/internal/modules/identity"
 	identityhttp "github.com/khanadnan10/orbit-hr-api/internal/modules/identity/transport/http"
 	"github.com/khanadnan10/orbit-hr-api/internal/modules/leave"
@@ -97,6 +99,8 @@ func run() error {
 	}
 	docSvc := document.NewService(pool, docStore, auditRecorder)
 	docHandler := documenthttp.NewHandler(docSvc)
+	expSvc := expense.NewService(pool, auditRecorder, outboxRecorder)
+	expHandler := expensehttp.NewHandler(expSvc)
 	platSvc := platform.NewService(pool, auditRecorder)
 	platHandler := platformhttp.NewHandler(platSvc)
 
@@ -113,6 +117,7 @@ func run() error {
 		Leave:          leaveHandler,
 		Attendance:     attHandler,
 		Document:       docHandler,
+		Expense:        expHandler,
 		Platform:       platHandler,
 	})
 

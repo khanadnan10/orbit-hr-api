@@ -36,6 +36,9 @@ const (
 	PermAttendanceApprove Permission = "attendance:approve"
 	PermDocumentRead      Permission = "document:read"
 	PermDocumentWrite     Permission = "document:write"
+	PermExpenseRead       Permission = "expense:read"
+	PermExpenseSubmit     Permission = "expense:submit"
+	PermExpenseApprove    Permission = "expense:approve"
 )
 
 var (
@@ -63,6 +66,9 @@ var rolePermissions = map[Role]map[Permission]struct{}{
 		PermAttendanceApprove: {},
 		PermDocumentRead:      {},
 		PermDocumentWrite:     {},
+		PermExpenseRead:       {},
+		PermExpenseSubmit:     {},
+		PermExpenseApprove:    {},
 	},
 	RoleHRAdmin: {
 		PermOrgRead:           {},
@@ -80,6 +86,9 @@ var rolePermissions = map[Role]map[Permission]struct{}{
 		PermAttendanceApprove: {},
 		PermDocumentRead:      {},
 		PermDocumentWrite:     {},
+		PermExpenseRead:       {},
+		PermExpenseSubmit:     {},
+		PermExpenseApprove:    {},
 	},
 	RoleManager: {
 		PermOrgRead:           {},
@@ -91,6 +100,9 @@ var rolePermissions = map[Role]map[Permission]struct{}{
 		PermAttendanceWrite:   {},
 		PermAttendanceApprove: {},
 		PermDocumentRead:      {},
+		PermExpenseRead:       {},
+		PermExpenseSubmit:     {},
+		PermExpenseApprove:    {},
 	},
 	RoleEmployee: {
 		PermOrgRead:         {},
@@ -100,6 +112,8 @@ var rolePermissions = map[Role]map[Permission]struct{}{
 		PermAttendanceWrite: {},
 		PermDocumentRead:    {},
 		PermDocumentWrite:   {},
+		PermExpenseRead:     {},
+		PermExpenseSubmit:   {},
 	},
 }
 
