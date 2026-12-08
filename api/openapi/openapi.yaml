@@ -584,6 +584,69 @@ paths:
       responses:
         "200":
           description: Organization subscription
+  /api/v1/employees/{employeeID}/documents:
+    get:
+      summary: List employee documents
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+        - name: employeeID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Paginated employee documents
+    post:
+      summary: Upload private employee document (multipart/form-data, magic-byte validated)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+        - name: employeeID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "201":
+          description: Document uploaded
+  /api/v1/documents/{documentID}/download:
+    get:
+      summary: Download private employee document
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+        - name: documentID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Document bytes
+  /api/v1/documents/{documentID}:
+    delete:
+      summary: Delete employee document
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+        - name: documentID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Document deleted
 components:
   securitySchemes:
     bearerAuth:

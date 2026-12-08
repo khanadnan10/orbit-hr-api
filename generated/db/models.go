@@ -116,6 +116,21 @@ type EmployeeChangeHistory struct {
 	CreatedAt       time.Time
 }
 
+type EmployeeDocument struct {
+	ID               uuid.UUID
+	OrganizationID   uuid.UUID
+	EmployeeID       uuid.UUID
+	UploadedByUserID pgtype.UUID
+	DocumentType     string
+	OriginalFilename string
+	ContentType      string
+	SizeBytes        int64
+	Sha256Hex        string
+	StorageBackend   string
+	ObjectKey        string
+	CreatedAt        time.Time
+}
+
 type Holiday struct {
 	ID             uuid.UUID
 	OrganizationID uuid.UUID

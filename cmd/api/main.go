@@ -14,6 +14,8 @@ import (
 	"github.com/khanadnan10/orbit-hr-api/internal/modules/attendance"
 	attendancehttp "github.com/khanadnan10/orbit-hr-api/internal/modules/attendance/transport/http"
 	"github.com/khanadnan10/orbit-hr-api/internal/modules/audit"
+	"github.com/khanadnan10/orbit-hr-api/internal/modules/document"
+	documenthttp "github.com/khanadnan10/orbit-hr-api/internal/modules/document/transport/http"
 	"github.com/khanadnan10/orbit-hr-api/internal/modules/employee"
 	employeehttp "github.com/khanadnan10/orbit-hr-api/internal/modules/employee/transport/http"
 	"github.com/khanadnan10/orbit-hr-api/internal/modules/identity"
@@ -30,6 +32,7 @@ import (
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/logger"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/metrics"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/security"
+	"github.com/khanadnan10/orbit-hr-api/internal/platform/storage"
 )
 
 func main() {
@@ -88,6 +91,12 @@ func run() error {
 	leaveHandler := leavehttp.NewHandler(leaveSvc)
 	attSvc := attendance.NewService(pool, auditRecorder, outboxRecorder)
 	attHandler := attendancehttp.NewHandler(attSvc)
+	docStore, err := storage.NewLocalStore("./data/uploads")
+	if err != nil {
+		return err
+	}
+	docSvc := document.NewService(pool, docStore, auditRecorder)
+	docHandler := documenthttp.NewHandler(docSvc)
 	platSvc := platform.NewService(pool, auditRecorder)
 	platHandler := platformhttp.NewHandler(platSvc)
 
@@ -103,6 +112,7 @@ func run() error {
 		Employee:       empHandler,
 		Leave:          leaveHandler,
 		Attendance:     attHandler,
+		Document:       docHandler,
 		Platform:       platHandler,
 	})
 

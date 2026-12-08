@@ -6,6 +6,7 @@
 # Go binaries and test artifacts
 /bin/
 /out/
+/data/
 *.exe
 *.test
 *.out

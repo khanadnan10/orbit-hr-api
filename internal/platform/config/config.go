@@ -50,7 +50,7 @@ func Load() (Config, error) {
 		WriteTimeout:          15 * time.Second,
 		IdleTimeout:           60 * time.Second,
 		ShutdownTimeout:       15 * time.Second,
-		MaxBodyBytes:          1 << 20, // 1 MiB
+		MaxBodyBytes:          6 << 20, // 6 MiB (allows 5 MiB multipart document uploads)
 	}
 
 	switch cfg.AppEnv {

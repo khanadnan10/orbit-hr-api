@@ -8,6 +8,7 @@ import (
 
 	"github.com/khanadnan10/orbit-hr-api/internal/middleware"
 	attendancehttp "github.com/khanadnan10/orbit-hr-api/internal/modules/attendance/transport/http"
+	documenthttp "github.com/khanadnan10/orbit-hr-api/internal/modules/document/transport/http"
 	employeehttp "github.com/khanadnan10/orbit-hr-api/internal/modules/employee/transport/http"
 	identityhttp "github.com/khanadnan10/orbit-hr-api/internal/modules/identity/transport/http"
 	leavehttp "github.com/khanadnan10/orbit-hr-api/internal/modules/leave/transport/http"
@@ -37,6 +38,7 @@ type Dependencies struct {
 	Employee       *employeehttp.Handler
 	Leave          *leavehttp.Handler
 	Attendance     *attendancehttp.Handler
+	Document       *documenthttp.Handler
 	Platform       *platformhttp.Handler
 }
 
@@ -156,6 +158,17 @@ func NewRouter(deps Dependencies) http.Handler {
 				middleware.Chain(http.HandlerFunc(deps.Attendance.ApproveCorrection), auth, tenant))
 			mux.Handle("POST /api/v1/attendance-corrections/{correctionID}/reject",
 				middleware.Chain(http.HandlerFunc(deps.Attendance.RejectCorrection), auth, tenant))
+		}
+
+		if deps.Document != nil {
+			mux.Handle("POST /api/v1/employees/{employeeID}/documents",
+				middleware.Chain(http.HandlerFunc(deps.Document.Upload), auth, tenant))
+			mux.Handle("GET /api/v1/employees/{employeeID}/documents",
+				middleware.Chain(http.HandlerFunc(deps.Document.List), auth, tenant))
+			mux.Handle("GET /api/v1/documents/{documentID}/download",
+				middleware.Chain(http.HandlerFunc(deps.Document.Download), auth, tenant))
+			mux.Handle("DELETE /api/v1/documents/{documentID}",
+				middleware.Chain(http.HandlerFunc(deps.Document.Delete), auth, tenant))
 		}
 
 		if deps.Platform != nil {
