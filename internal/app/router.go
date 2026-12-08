@@ -59,6 +59,8 @@ func NewRouter(deps Dependencies) http.Handler {
 		mux.Handle("POST /api/v1/auth/login", authLimiter.Limit(http.HandlerFunc(deps.Identity.Login)))
 		mux.Handle("POST /api/v1/auth/refresh", authLimiter.Limit(http.HandlerFunc(deps.Identity.Refresh)))
 		mux.HandleFunc("POST /api/v1/auth/logout", deps.Identity.Logout)
+		mux.Handle("POST /api/v1/auth/password-reset/request", authLimiter.Limit(http.HandlerFunc(deps.Identity.RequestPasswordReset)))
+		mux.Handle("POST /api/v1/auth/password-reset/confirm", authLimiter.Limit(http.HandlerFunc(deps.Identity.ConfirmPasswordReset)))
 		mux.Handle("POST /api/v1/invitations/accept", authLimiter.Limit(http.HandlerFunc(deps.Identity.AcceptInvitation)))
 
 		// Authenticated user self-service

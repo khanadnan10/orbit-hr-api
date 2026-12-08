@@ -64,6 +64,24 @@ func (d *SMTPDispatcher) Handle(ctx context.Context, ev db.OutboxEvent) error {
 
 // BuildEmail resolves recipient email from DB and renders a human-readable email.
 func (d *SMTPDispatcher) BuildEmail(ctx context.Context, ev db.OutboxEvent) (EmailMessage, error) {
+	if ev.EventType == "auth.password_reset_requested" {
+		var p struct {
+			RecipientEmail string `json:"recipient_email"`
+			RecipientName  string `json:"recipient_name"`
+			ResetToken     string `json:"reset_token"`
+		}
+		if err := json.Unmarshal(ev.Payload, &p); err != nil {
+			return EmailMessage{}, fmt.Errorf("decode password reset payload: %w", err)
+		}
+		resetURL := fmt.Sprintf("%s/reset-password?token=%s", d.publicAppURL, p.ResetToken)
+		return EmailMessage{
+			To:      p.RecipientEmail,
+			Subject: "Reset your Orbit HR password",
+			Body: fmt.Sprintf("Hi %s,\n\nWe received a request to reset your Orbit HR password.\n\nReset your password here (valid for 1 hour):\n%s\n",
+				p.RecipientName, resetURL),
+		}, nil
+	}
+
 	if !ev.OrganizationID.Valid {
 		return EmailMessage{}, fmt.Errorf("outbox event %s missing organization_id", ev.ID)
 	}

@@ -399,6 +399,123 @@ func (s *Service) Logout(ctx context.Context, rawRefreshToken string) error {
 	return tx.Commit(ctx)
 }
 
+// RequestPasswordReset creates a 1-hour single-use reset token and enqueues an outbox email.
+// Returns nil even when the email does not exist so callers can return a generic anti-enumeration response.
+func (s *Service) RequestPasswordReset(ctx context.Context, email string) error {
+	email = strings.ToLower(strings.TrimSpace(email))
+	if email == "" {
+		return nil
+	}
+
+	user, err := s.queries.GetUserByEmail(ctx, email)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		return fmt.Errorf("lookup user: %w", err)
+	}
+	if user.Status != "active" {
+		return nil
+	}
+
+	rawToken, err := security.GenerateOpaqueToken()
+	if err != nil {
+		return err
+	}
+	tokenHash := security.HashOpaqueToken(s.refreshPepper, rawToken)
+
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin tx: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	qtx := s.queries.WithTx(tx)
+	pr, err := qtx.CreatePasswordReset(ctx, db.CreatePasswordResetParams{
+		UserID:    user.ID,
+		TokenHash: tokenHash,
+		ExpiresAt: time.Now().UTC().Add(1 * time.Hour),
+	})
+	if err != nil {
+		return fmt.Errorf("create password reset: %w", err)
+	}
+
+	if err := s.audit.Record(ctx, qtx, audit.Entry{
+		ActorUserID:  &user.ID,
+		Action:       "auth.password_reset_requested",
+		ResourceType: "password_reset",
+		ResourceID:   pr.ID.String(),
+	}); err != nil {
+		return err
+	}
+
+	if s.outbox != nil {
+		if err := s.outbox.Enqueue(ctx, qtx, nil, "auth.password_reset_requested", "pw_reset:"+pr.ID.String(), map[string]any{
+			"recipient_email": user.Email,
+			"recipient_name":  user.FullName,
+			"reset_token":     rawToken,
+		}); err != nil {
+			return err
+		}
+	}
+
+	return tx.Commit(ctx)
+}
+
+// ConfirmPasswordReset verifies a single-use reset token, updates the Argon2id password, and revokes all refresh tokens.
+func (s *Service) ConfirmPasswordReset(ctx context.Context, rawToken, newPassword string) error {
+	if strings.TrimSpace(rawToken) == "" || len(newPassword) < 8 {
+		return fmt.Errorf("%w: token and password (>=8 chars) are required", ErrValidation)
+	}
+	tokenHash := security.HashOpaqueToken(s.refreshPepper, rawToken)
+
+	pwHash, err := security.HashPassword(newPassword)
+	if err != nil {
+		return fmt.Errorf("%w: %v", ErrValidation, err)
+	}
+
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin tx: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	qtx := s.queries.WithTx(tx)
+	pr, err := qtx.GetPasswordResetByTokenHashForUpdate(ctx, tokenHash)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrInvalidToken
+		}
+		return fmt.Errorf("lookup password reset: %w", err)
+	}
+	if pr.UsedAt.Valid || time.Now().UTC().After(pr.ExpiresAt) {
+		return ErrInvalidToken
+	}
+
+	if err := qtx.UpsertUserCredential(ctx, db.UpsertUserCredentialParams{
+		UserID:       pr.UserID,
+		PasswordHash: pwHash,
+	}); err != nil {
+		return fmt.Errorf("update credential: %w", err)
+	}
+	if err := qtx.MarkPasswordResetUsed(ctx, pr.ID); err != nil {
+		return fmt.Errorf("mark password reset used: %w", err)
+	}
+	if err := qtx.RevokeAllUserRefreshTokens(ctx, pr.UserID); err != nil {
+		return fmt.Errorf("revoke refresh tokens: %w", err)
+	}
+	if err := s.audit.Record(ctx, qtx, audit.Entry{
+		ActorUserID:  &pr.UserID,
+		Action:       "auth.password_reset_completed",
+		ResourceType: "user",
+		ResourceID:   pr.UserID.String(),
+	}); err != nil {
+		return err
+	}
+
+	return tx.Commit(ctx)
+}
+
 // ResolveTenantContext verifies active membership and active organization status.
 func (s *Service) ResolveTenantContext(ctx context.Context, userID, orgID uuid.UUID) (tenancy.TenantContext, error) {
 	row, err := s.queries.GetMembershipByUserAndOrg(ctx, db.GetMembershipByUserAndOrgParams{

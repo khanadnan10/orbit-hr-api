@@ -249,6 +249,15 @@ type OutboxEvent struct {
 	CreatedAt      time.Time
 }
 
+type PasswordReset struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	TokenHash string
+	ExpiresAt time.Time
+	UsedAt    pgtype.Timestamptz
+	CreatedAt time.Time
+}
+
 type Plan struct {
 	ID           uuid.UUID
 	Code         string

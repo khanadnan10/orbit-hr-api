@@ -119,6 +119,22 @@ UPDATE refresh_tokens
 SET revoked_at = COALESCE(revoked_at, now())
 WHERE user_id = $1;
 
+-- name: CreatePasswordReset :one
+INSERT INTO password_resets (user_id, token_hash, expires_at)
+VALUES ($1, $2, $3)
+RETURNING id, user_id, token_hash, expires_at, used_at, created_at;
+
+-- name: GetPasswordResetByTokenHashForUpdate :one
+SELECT id, user_id, token_hash, expires_at, used_at, created_at
+FROM password_resets
+WHERE token_hash = $1
+FOR UPDATE;
+
+-- name: MarkPasswordResetUsed :exec
+UPDATE password_resets
+SET used_at = now()
+WHERE id = $1;
+
 -- name: CreateInvitation :one
 INSERT INTO invitations (organization_id, membership_id, token_hash, expires_at)
 VALUES ($1, $2, $3, $4)

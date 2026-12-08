@@ -150,4 +150,17 @@ func TestSMTPDispatcherTemplatesAndRecipients(t *testing.T) {
 	if sender.sent[3].To != "aarav@acme.test" || !strings.Contains(sender.sent[3].Body, "2026-03-02") {
 		t.Fatalf("unexpected attendance correction email: %+v", sender.sent[3])
 	}
+
+	// 5. auth.password_reset_requested (no organization_id required)
+	err = disp.Handle(ctx, db.OutboxEvent{
+		ID:        uuid.New(),
+		EventType: "auth.password_reset_requested",
+		Payload:   []byte(`{"recipient_email":"aarav@acme.test","recipient_name":"Aarav Sharma","reset_token":"rst999"}`),
+	})
+	if err != nil {
+		t.Fatalf("handle password reset: %v", err)
+	}
+	if sender.sent[4].To != "aarav@acme.test" || !strings.Contains(sender.sent[4].Body, "https://app.orbit.test/reset-password?token=rst999") {
+		t.Fatalf("unexpected password reset email: %+v", sender.sent[4])
+	}
 }

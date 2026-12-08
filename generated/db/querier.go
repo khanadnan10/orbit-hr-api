@@ -30,6 +30,7 @@ type Querier interface {
 	CreateLocation(ctx context.Context, arg CreateLocationParams) (Location, error)
 	CreateMembership(ctx context.Context, arg CreateMembershipParams) (Membership, error)
 	CreateOrganization(ctx context.Context, arg CreateOrganizationParams) (Organization, error)
+	CreatePasswordReset(ctx context.Context, arg CreatePasswordResetParams) (PasswordReset, error)
 	CreatePlan(ctx context.Context, arg CreatePlanParams) (Plan, error)
 	CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) (RefreshToken, error)
 	CreateSupportAccessGrant(ctx context.Context, arg CreateSupportAccessGrantParams) (SupportAccessGrant, error)
@@ -58,6 +59,7 @@ type Querier interface {
 	GetMembershipByID(ctx context.Context, arg GetMembershipByIDParams) (Membership, error)
 	GetMembershipByUserAndOrg(ctx context.Context, arg GetMembershipByUserAndOrgParams) (GetMembershipByUserAndOrgRow, error)
 	GetOrganizationByID(ctx context.Context, id uuid.UUID) (Organization, error)
+	GetPasswordResetByTokenHashForUpdate(ctx context.Context, tokenHash string) (PasswordReset, error)
 	GetRefreshTokenByHashForUpdate(ctx context.Context, tokenHash string) (RefreshToken, error)
 	GetSubscriptionByOrganization(ctx context.Context, organizationID uuid.UUID) (GetSubscriptionByOrganizationRow, error)
 	GetUserByEmail(ctx context.Context, lower string) (User, error)
@@ -81,6 +83,7 @@ type Querier interface {
 	MarkInvitationAccepted(ctx context.Context, id uuid.UUID) error
 	MarkOutboxEventCompleted(ctx context.Context, id uuid.UUID) error
 	MarkOutboxEventRetry(ctx context.Context, arg MarkOutboxEventRetryParams) error
+	MarkPasswordResetUsed(ctx context.Context, id uuid.UUID) error
 	MarkRefreshTokenUsed(ctx context.Context, id uuid.UUID) error
 	RevokeAllUserRefreshTokens(ctx context.Context, userID uuid.UUID) error
 	RevokeRefreshTokenFamily(ctx context.Context, familyID uuid.UUID) error

@@ -310,4 +310,61 @@ func TestIdentityTenancyAndIsolation(t *testing.T) {
 	if r := doJSON(t, router, http.MethodGet, "/api/v1/organization", ownerAToken, orgA, nil); r.Code != http.StatusForbidden {
 		t.Fatalf("suspended org should return 403, got %d", r.Code)
 	}
+
+	// 9. Password reset flow: anti-enumeration, outbox enqueue, session revocation, single-use token
+	if r := doJSON(t, router, http.MethodPost, "/api/v1/auth/password-reset/request", "", "", map[string]string{
+		"email": "nobody@unknown.test",
+	}); r.Code != http.StatusAccepted {
+		t.Fatalf("expected 202 for unknown email, got %d", r.Code)
+	}
+
+	if r := doJSON(t, router, http.MethodPost, "/api/v1/auth/password-reset/request", "", "", map[string]string{
+		"email": "owner-a@acme.test",
+	}); r.Code != http.StatusAccepted {
+		t.Fatalf("expected 202 for known email, got %d", r.Code)
+	}
+
+	var resetPayload struct {
+		ResetToken string `json:"reset_token"`
+	}
+	var rawPayload []byte
+	if err := pool.QueryRow(context.Background(), "SELECT payload FROM outbox_events WHERE event_type = 'auth.password_reset_requested' ORDER BY created_at DESC LIMIT 1").Scan(&rawPayload); err != nil {
+		t.Fatalf("fetch reset outbox payload: %v", err)
+	}
+	_ = json.Unmarshal(rawPayload, &resetPayload)
+	if resetPayload.ResetToken == "" {
+		t.Fatalf("expected reset_token in outbox payload")
+	}
+
+	if r := doJSON(t, router, http.MethodPost, "/api/v1/auth/password-reset/confirm", "", "", map[string]string{
+		"token":        resetPayload.ResetToken,
+		"new_password": "NewOwnerAPass!99",
+	}); r.Code != http.StatusNoContent {
+		t.Fatalf("confirm password reset failed: %d %s", r.Code, r.Body.String())
+	}
+
+	// Reusing reset token must fail with 401
+	if r := doJSON(t, router, http.MethodPost, "/api/v1/auth/password-reset/confirm", "", "", map[string]string{
+		"token":        resetPayload.ResetToken,
+		"new_password": "AnotherPass!99",
+	}); r.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 on reused reset token, got %d", r.Code)
+	}
+
+	// Old refresh token for Owner A must be revoked
+	if r := doJSON(t, router, http.MethodPost, "/api/v1/auth/refresh", "", "", map[string]string{
+		"refresh_token": ownerALogin.Tokens.RefreshToken,
+	}); r.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 for revoked refresh token after password reset, got %d", r.Code)
+	}
+
+	// Login with new password succeeds (from a fresh client IP to avoid the 10-burst test limit)
+	loginReq := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewBufferString(`{"email":"owner-a@acme.test","password":"NewOwnerAPass!99"}`))
+	loginReq.Header.Set("Content-Type", "application/json")
+	loginReq.RemoteAddr = "192.0.2.20:1234"
+	loginRec := httptest.NewRecorder()
+	router.ServeHTTP(loginRec, loginReq)
+	if loginRec.Code != http.StatusOK {
+		t.Fatalf("login with new password failed: %d %s", loginRec.Code, loginRec.Body.String())
+	}
 }
