@@ -24,6 +24,10 @@ type Config struct {
 	RefreshTokenPepper    string
 	LogLevel              slog.Level
 	CORSAllowedOrigins    []string
+	R2AccountID           string
+	R2AccessKeyID         string
+	R2SecretAccessKey     string
+	R2Bucket              string
 	ReadTimeout           time.Duration
 	WriteTimeout          time.Duration
 	IdleTimeout           time.Duration
@@ -46,6 +50,10 @@ func Load() (Config, error) {
 		RefreshTokenTTL:       30 * 24 * time.Hour,
 		RefreshTokenPepper:    strings.TrimSpace(os.Getenv("REFRESH_TOKEN_PEPPER")),
 		LogLevel:              slog.LevelInfo,
+		R2AccountID:           strings.TrimSpace(os.Getenv("R2_ACCOUNT_ID")),
+		R2AccessKeyID:         strings.TrimSpace(os.Getenv("R2_ACCESS_KEY_ID")),
+		R2SecretAccessKey:     strings.TrimSpace(os.Getenv("R2_SECRET_ACCESS_KEY")),
+		R2Bucket:              strings.TrimSpace(os.Getenv("R2_BUCKET")),
 		ReadTimeout:           10 * time.Second,
 		WriteTimeout:          15 * time.Second,
 		IdleTimeout:           60 * time.Second,

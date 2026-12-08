@@ -99,9 +99,24 @@ func run() error {
 	leaveHandler := leavehttp.NewHandler(leaveSvc)
 	attSvc := attendance.NewService(pool, auditRecorder, outboxRecorder)
 	attHandler := attendancehttp.NewHandler(attSvc)
-	docStore, err := storage.NewLocalStore("./data/uploads")
-	if err != nil {
-		return err
+	var docStore storage.Store
+	if cfg.R2AccountID != "" && cfg.R2AccessKeyID != "" && cfg.R2SecretAccessKey != "" && cfg.R2Bucket != "" {
+		docStore, err = storage.NewR2Store(storage.R2Config{
+			AccountID:       cfg.R2AccountID,
+			AccessKeyID:     cfg.R2AccessKeyID,
+			SecretAccessKey: cfg.R2SecretAccessKey,
+			Bucket:          cfg.R2Bucket,
+		})
+		if err != nil {
+			return err
+		}
+		log.Info("document storage configured", slog.String("backend", "r2"))
+	} else {
+		docStore, err = storage.NewLocalStore("./data/uploads")
+		if err != nil {
+			return err
+		}
+		log.Info("document storage configured", slog.String("backend", "local"))
 	}
 	docSvc := document.NewService(pool, docStore, auditRecorder)
 	docHandler := documenthttp.NewHandler(docSvc)
