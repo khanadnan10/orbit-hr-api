@@ -44,6 +44,8 @@ const (
 	PermPerformanceManage Permission = "performance:manage"
 	PermPayrollRead       Permission = "payroll:read"
 	PermPayrollManage     Permission = "payroll:manage"
+	PermRecruitmentRead   Permission = "recruitment:read"
+	PermRecruitmentManage Permission = "recruitment:manage"
 )
 
 var (
@@ -79,6 +81,8 @@ var rolePermissions = map[Role]map[Permission]struct{}{
 		PermPerformanceManage: {},
 		PermPayrollRead:       {},
 		PermPayrollManage:     {},
+		PermRecruitmentRead:   {},
+		PermRecruitmentManage: {},
 	},
 	RoleHRAdmin: {
 		PermOrgRead:           {},
@@ -104,6 +108,8 @@ var rolePermissions = map[Role]map[Permission]struct{}{
 		PermPerformanceManage: {},
 		PermPayrollRead:       {},
 		PermPayrollManage:     {},
+		PermRecruitmentRead:   {},
+		PermRecruitmentManage: {},
 	},
 	RoleManager: {
 		PermOrgRead:           {},
@@ -120,6 +126,7 @@ var rolePermissions = map[Role]map[Permission]struct{}{
 		PermExpenseApprove:    {},
 		PermPerformanceRead:   {},
 		PermPerformanceWrite:  {},
+		PermRecruitmentRead:   {},
 	},
 	RoleEmployee: {
 		PermOrgRead:          {},

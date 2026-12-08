@@ -65,6 +65,19 @@ type AuditLog struct {
 	CreatedAt      time.Time
 }
 
+type Candidate struct {
+	ID              uuid.UUID
+	OrganizationID  uuid.UUID
+	JobPostingID    uuid.UUID
+	FullName        string
+	Email           string
+	Phone           string
+	Stage           string
+	HiredEmployeeID pgtype.UUID
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+
 type Department struct {
 	ID             uuid.UUID
 	OrganizationID uuid.UUID
@@ -168,6 +181,18 @@ type Invitation struct {
 	ExpiresAt      time.Time
 	AcceptedAt     pgtype.Timestamptz
 	CreatedAt      time.Time
+}
+
+type JobPosting struct {
+	ID             uuid.UUID
+	OrganizationID uuid.UUID
+	Title          string
+	DepartmentID   pgtype.UUID
+	LocationID     pgtype.UUID
+	EmploymentType string
+	Status         string
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
 }
 
 type LeaveBalance struct {

@@ -17,6 +17,7 @@ import (
 	payrollhttp "github.com/khanadnan10/orbit-hr-api/internal/modules/payroll/transport/http"
 	performancehttp "github.com/khanadnan10/orbit-hr-api/internal/modules/performance/transport/http"
 	platformhttp "github.com/khanadnan10/orbit-hr-api/internal/modules/platform/transport/http"
+	recruitmenthttp "github.com/khanadnan10/orbit-hr-api/internal/modules/recruitment/transport/http"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/config"
 	httpx "github.com/khanadnan10/orbit-hr-api/internal/platform/http"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/metrics"
@@ -45,6 +46,7 @@ type Dependencies struct {
 	Expense        *expensehttp.Handler
 	Performance    *performancehttp.Handler
 	Payroll        *payrollhttp.Handler
+	Recruitment    *recruitmenthttp.Handler
 	Platform       *platformhttp.Handler
 }
 
@@ -220,6 +222,21 @@ func NewRouter(deps Dependencies) http.Handler {
 				middleware.Chain(http.HandlerFunc(deps.Payroll.FinalizePayrollRun), auth, tenant))
 			mux.Handle("GET /api/v1/payslips",
 				middleware.Chain(http.HandlerFunc(deps.Payroll.ListPayslips), auth, tenant))
+		}
+
+		if deps.Recruitment != nil {
+			mux.Handle("GET /api/v1/job-postings",
+				middleware.Chain(http.HandlerFunc(deps.Recruitment.ListJobs), auth, tenant))
+			mux.Handle("POST /api/v1/job-postings",
+				middleware.Chain(http.HandlerFunc(deps.Recruitment.CreateJob), auth, tenant))
+			mux.Handle("GET /api/v1/candidates",
+				middleware.Chain(http.HandlerFunc(deps.Recruitment.ListCandidates), auth, tenant))
+			mux.Handle("POST /api/v1/candidates",
+				middleware.Chain(http.HandlerFunc(deps.Recruitment.AddCandidate), auth, tenant))
+			mux.Handle("PATCH /api/v1/candidates/{candidateID}/stage",
+				middleware.Chain(http.HandlerFunc(deps.Recruitment.UpdateStage), auth, tenant))
+			mux.Handle("POST /api/v1/candidates/{candidateID}/hire",
+				middleware.Chain(http.HandlerFunc(deps.Recruitment.Hire), auth, tenant))
 		}
 
 		if deps.Platform != nil {

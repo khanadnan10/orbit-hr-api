@@ -860,6 +860,76 @@ paths:
       responses:
         "200":
           description: Paginated payslips
+  /api/v1/job-postings:
+    get:
+      summary: List job postings
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "200":
+          description: Paginated job postings
+    post:
+      summary: Create job posting
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "201":
+          description: Job posting created
+  /api/v1/candidates:
+    get:
+      summary: List candidates
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "200":
+          description: Paginated candidates
+    post:
+      summary: Add candidate to job posting
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "201":
+          description: Candidate created
+  /api/v1/candidates/{candidateID}/stage:
+    patch:
+      summary: Update candidate pipeline stage
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+        - name: candidateID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Candidate stage updated
+  /api/v1/candidates/{candidateID}/hire:
+    post:
+      summary: Hire candidate and create active employee record atomically
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+        - name: candidateID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Candidate hired and employee created
 components:
   securitySchemes:
     bearerAuth:

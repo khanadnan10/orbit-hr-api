@@ -33,6 +33,8 @@ import (
 	performancehttp "github.com/khanadnan10/orbit-hr-api/internal/modules/performance/transport/http"
 	"github.com/khanadnan10/orbit-hr-api/internal/modules/platform"
 	platformhttp "github.com/khanadnan10/orbit-hr-api/internal/modules/platform/transport/http"
+	"github.com/khanadnan10/orbit-hr-api/internal/modules/recruitment"
+	recruitmenthttp "github.com/khanadnan10/orbit-hr-api/internal/modules/recruitment/transport/http"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/config"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/database"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/logger"
@@ -109,6 +111,8 @@ func run() error {
 	perfHandler := performancehttp.NewHandler(perfSvc)
 	paySvc := payroll.NewService(pool, auditRecorder, outboxRecorder)
 	payHandler := payrollhttp.NewHandler(paySvc)
+	recSvc := recruitment.NewService(pool, auditRecorder, outboxRecorder)
+	recHandler := recruitmenthttp.NewHandler(recSvc)
 	platSvc := platform.NewService(pool, auditRecorder)
 	platHandler := platformhttp.NewHandler(platSvc)
 
@@ -128,6 +132,7 @@ func run() error {
 		Expense:        expHandler,
 		Performance:    perfHandler,
 		Payroll:        payHandler,
+		Recruitment:    recHandler,
 		Platform:       platHandler,
 	})
 
