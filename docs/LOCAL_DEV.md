@@ -114,10 +114,14 @@ Check:
 - **Database tables**: http://localhost:8081
 - **Outbox emails**: http://localhost:8025
 
-## 6. Automated Tests
+## 6. Automated & Load Tests
 
 ```bash
 make test-pg
+# Optional k6 load test:
+k6 run tests/load/smoke.js
+# Local Prometheus metrics:
+curl -s http://localhost:8080/metrics
 ```
 
 ## 7. Reset / Drop Local Database

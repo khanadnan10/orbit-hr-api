@@ -50,3 +50,18 @@ This pack defines a proposed MVP, not a claim of legal, payroll or security comp
 ## Initial completion criterion
 
 The first backend milestone is complete when a company can be provisioned, an authorized admin can invite and manage employees, and automated tests demonstrate that one tenant cannot access another tenant's data.
+
+## Quick start (local)
+
+See [docs/LOCAL_DEV.md](docs/LOCAL_DEV.md) for the full step-by-step guide, `curl` smoke tests, and visual UIs:
+
+```bash
+make kiri-up       # PostgreSQL (:5432), Mailpit (:8025), Adminer (:8081), Swagger UI (:8082)
+make migrate-up
+BOOTSTRAP_EMAIL='ops@orbit.local' BOOTSTRAP_PASSWORD='OpsPassword!123' make bootstrap
+make run-api       # Terminal 1 (:8080, /metrics, /health, /ready)
+make run-worker    # Terminal 2 (outbox -> Mailpit)
+make test-pg       # Full unit + PostgreSQL integration suite
+```
+
+Production hardening: [docs/RUNBOOK.md](docs/RUNBOOK.md), [deployments/sql/create_app_role.sql](deployments/sql/create_app_role.sql), [tests/load/smoke.js](tests/load/smoke.js), and [security/AUDIT_SUMMARY.md](security/AUDIT_SUMMARY.md).
