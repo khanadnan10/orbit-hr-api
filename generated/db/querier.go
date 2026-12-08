@@ -49,6 +49,8 @@ type Querier interface {
 	DecideAttendanceCorrection(ctx context.Context, arg DecideAttendanceCorrectionParams) (AttendanceCorrection, error)
 	DecideExpenseClaim(ctx context.Context, arg DecideExpenseClaimParams) (ExpenseClaim, error)
 	DecideLeaveRequest(ctx context.Context, arg DecideLeaveRequestParams) (LeaveRequest, error)
+	DeleteDeviceToken(ctx context.Context, arg DeleteDeviceTokenParams) error
+	DeleteDeviceTokenByValue(ctx context.Context, fcmToken string) error
 	DeleteEmployeeDocument(ctx context.Context, arg DeleteEmployeeDocumentParams) (DeleteEmployeeDocumentRow, error)
 	EnqueueOutboxEvent(ctx context.Context, arg EnqueueOutboxEventParams) (OutboxEvent, error)
 	FinalizePayrollRun(ctx context.Context, arg FinalizePayrollRunParams) (PayrollRun, error)
@@ -92,6 +94,7 @@ type Querier interface {
 	ListCandidates(ctx context.Context, arg ListCandidatesParams) ([]Candidate, error)
 	ListDepartments(ctx context.Context, arg ListDepartmentsParams) ([]Department, error)
 	ListDesignations(ctx context.Context, arg ListDesignationsParams) ([]Designation, error)
+	ListDeviceTokensByUser(ctx context.Context, arg ListDeviceTokensByUserParams) ([]DeviceToken, error)
 	ListEmployeeChangeHistory(ctx context.Context, arg ListEmployeeChangeHistoryParams) ([]EmployeeChangeHistory, error)
 	ListEmployeeDocuments(ctx context.Context, arg ListEmployeeDocumentsParams) ([]EmployeeDocument, error)
 	ListEmployeeSalaryStructures(ctx context.Context, arg ListEmployeeSalaryStructuresParams) ([]SalaryStructure, error)
@@ -126,6 +129,7 @@ type Querier interface {
 	UpdateOrganizationStatus(ctx context.Context, arg UpdateOrganizationStatusParams) (Organization, error)
 	UpdatePerformanceGoalProgress(ctx context.Context, arg UpdatePerformanceGoalProgressParams) (PerformanceGoal, error)
 	UpsertAttendanceDayEmpty(ctx context.Context, arg UpsertAttendanceDayEmptyParams) error
+	UpsertDeviceToken(ctx context.Context, arg UpsertDeviceTokenParams) (DeviceToken, error)
 	UpsertLeaveBalanceGrant(ctx context.Context, arg UpsertLeaveBalanceGrantParams) (LeaveBalance, error)
 	UpsertManagerPerformanceReview(ctx context.Context, arg UpsertManagerPerformanceReviewParams) (PerformanceReview, error)
 	UpsertSelfPerformanceReview(ctx context.Context, arg UpsertSelfPerformanceReviewParams) (PerformanceReview, error)

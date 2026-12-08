@@ -98,6 +98,16 @@ type Designation struct {
 	UpdatedAt      time.Time
 }
 
+type DeviceToken struct {
+	ID             uuid.UUID
+	OrganizationID uuid.UUID
+	UserID         uuid.UUID
+	Platform       string
+	FcmToken       string
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
 type Employee struct {
 	ID                 uuid.UUID
 	OrganizationID     uuid.UUID

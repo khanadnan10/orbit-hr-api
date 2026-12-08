@@ -17,10 +17,12 @@ import (
 
 type stubQuerier struct {
 	db.Querier
-	org        db.Organization
-	employees  map[uuid.UUID]db.Employee
-	leaveReq   db.LeaveRequest
-	correction db.AttendanceCorrection
+	org          db.Organization
+	employees    map[uuid.UUID]db.Employee
+	leaveReq     db.LeaveRequest
+	correction   db.AttendanceCorrection
+	deviceTokens map[uuid.UUID][]db.DeviceToken
+	deletedToken string
 }
 
 func (s *stubQuerier) GetOrganizationByID(context.Context, uuid.UUID) (db.Organization, error) {
@@ -39,6 +41,34 @@ func (s *stubQuerier) GetAttendanceCorrectionByID(context.Context, db.GetAttenda
 	return s.correction, nil
 }
 
+func (s *stubQuerier) ListDeviceTokensByUser(_ context.Context, arg db.ListDeviceTokensByUserParams) ([]db.DeviceToken, error) {
+	return s.deviceTokens[arg.UserID], nil
+}
+
+func (s *stubQuerier) DeleteDeviceTokenByValue(_ context.Context, fcmToken string) error {
+	s.deletedToken = fcmToken
+	return nil
+}
+
+type recordingPush struct {
+	sent []struct {
+		token string
+		title string
+		body  string
+		data  map[string]string
+	}
+}
+
+func (p *recordingPush) Send(_ context.Context, token, title, body string, data map[string]string) error {
+	p.sent = append(p.sent, struct {
+		token string
+		title string
+		body  string
+		data  map[string]string
+	}{token: token, title: title, body: body, data: data})
+	return nil
+}
+
 type recordingSender struct {
 	sent []notification.EmailMessage
 }
@@ -51,7 +81,9 @@ func (r *recordingSender) Send(_ context.Context, to, subject, body string) erro
 func TestSMTPDispatcherTemplatesAndRecipients(t *testing.T) {
 	orgID := uuid.New()
 	empID := uuid.New()
+	empUserID := uuid.New()
 	mgrID := uuid.New()
+	mgrUserID := uuid.New()
 	reqID := uuid.New()
 	corrID := uuid.New()
 
@@ -61,6 +93,7 @@ func TestSMTPDispatcherTemplatesAndRecipients(t *testing.T) {
 			empID: {
 				ID:                 empID,
 				OrganizationID:     orgID,
+				UserID:             pgtype.UUID{Bytes: empUserID, Valid: true},
 				EmployeeNumber:     "EMP-01",
 				FullName:           "Aarav Sharma",
 				WorkEmail:          "aarav@acme.test",
@@ -69,10 +102,15 @@ func TestSMTPDispatcherTemplatesAndRecipients(t *testing.T) {
 			mgrID: {
 				ID:             mgrID,
 				OrganizationID: orgID,
+				UserID:         pgtype.UUID{Bytes: mgrUserID, Valid: true},
 				EmployeeNumber: "EMP-00",
 				FullName:       "Priya Manager",
 				WorkEmail:      "priya@acme.test",
 			},
+		},
+		deviceTokens: map[uuid.UUID][]db.DeviceToken{
+			mgrUserID: {{FcmToken: "mgr-fcm-token-123"}},
+			empUserID: {{FcmToken: "emp-fcm-token-456"}},
 		},
 		leaveReq: db.LeaveRequest{
 			ID:         reqID,
@@ -89,8 +127,9 @@ func TestSMTPDispatcherTemplatesAndRecipients(t *testing.T) {
 	}
 
 	sender := &recordingSender{}
+	pushRec := &recordingPush{}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	disp := notification.NewSMTPDispatcher(q, sender, "https://app.orbit.test", "fallback@orbit.test", log)
+	disp := notification.NewSMTPDispatcher(q, sender, "https://app.orbit.test", "fallback@orbit.test", log).WithPush(pushRec)
 
 	ctx := context.Background()
 	pgOrg := pgtype.UUID{Bytes: orgID, Valid: true}
@@ -162,5 +201,10 @@ func TestSMTPDispatcherTemplatesAndRecipients(t *testing.T) {
 	}
 	if sender.sent[4].To != "aarav@acme.test" || !strings.Contains(sender.sent[4].Body, "https://app.orbit.test/reset-password?token=rst999") {
 		t.Fatalf("unexpected password reset email: %+v", sender.sent[4])
+	}
+
+	// Verify FCM push notifications were sent to manager (leave.requested) and employee (leave.approved, attendance.correction.approved)
+	if len(pushRec.sent) != 3 || pushRec.sent[0].token != "mgr-fcm-token-123" || pushRec.sent[1].token != "emp-fcm-token-456" {
+		t.Fatalf("unexpected push notifications: %+v", pushRec.sent)
 	}
 }

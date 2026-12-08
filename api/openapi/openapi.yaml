@@ -930,6 +930,26 @@ paths:
       responses:
         "200":
           description: Candidate hired and employee created
+  /api/v1/devices:
+    post:
+      summary: Register an FCM device token for push notifications
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "201":
+          description: Device registered
+  /api/v1/devices/unregister:
+    post:
+      summary: Unregister an FCM device token
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "204":
+          description: Device unregistered
 components:
   securitySchemes:
     bearerAuth:

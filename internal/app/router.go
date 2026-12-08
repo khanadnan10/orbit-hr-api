@@ -13,6 +13,7 @@ import (
 	expensehttp "github.com/khanadnan10/orbit-hr-api/internal/modules/expense/transport/http"
 	identityhttp "github.com/khanadnan10/orbit-hr-api/internal/modules/identity/transport/http"
 	leavehttp "github.com/khanadnan10/orbit-hr-api/internal/modules/leave/transport/http"
+	notificationhttp "github.com/khanadnan10/orbit-hr-api/internal/modules/notification/transport/http"
 	orghttp "github.com/khanadnan10/orbit-hr-api/internal/modules/organization/transport/http"
 	payrollhttp "github.com/khanadnan10/orbit-hr-api/internal/modules/payroll/transport/http"
 	performancehttp "github.com/khanadnan10/orbit-hr-api/internal/modules/performance/transport/http"
@@ -47,6 +48,7 @@ type Dependencies struct {
 	Performance    *performancehttp.Handler
 	Payroll        *payrollhttp.Handler
 	Recruitment    *recruitmenthttp.Handler
+	Notification   *notificationhttp.Handler
 	Platform       *platformhttp.Handler
 }
 
@@ -237,6 +239,13 @@ func NewRouter(deps Dependencies) http.Handler {
 				middleware.Chain(http.HandlerFunc(deps.Recruitment.UpdateStage), auth, tenant))
 			mux.Handle("POST /api/v1/candidates/{candidateID}/hire",
 				middleware.Chain(http.HandlerFunc(deps.Recruitment.Hire), auth, tenant))
+		}
+
+		if deps.Notification != nil {
+			mux.Handle("POST /api/v1/devices",
+				middleware.Chain(http.HandlerFunc(deps.Notification.RegisterDevice), auth, tenant))
+			mux.Handle("POST /api/v1/devices/unregister",
+				middleware.Chain(http.HandlerFunc(deps.Notification.UnregisterDevice), auth, tenant))
 		}
 
 		if deps.Platform != nil {

@@ -15,6 +15,7 @@ import (
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/database"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/logger"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/mail"
+	"github.com/khanadnan10/orbit-hr-api/internal/platform/push"
 )
 
 func main() {
@@ -44,26 +45,55 @@ func run() error {
 	}
 	defer pool.Close()
 
-	var handler notification.EventHandler = notification.NewLogEventHandler(log)
+	var mailSender mail.Sender
 	if smtpHost := strings.TrimSpace(os.Getenv("SMTP_HOST")); smtpHost != "" {
 		port := strings.TrimSpace(os.Getenv("SMTP_PORT"))
 		if port == "" {
 			port = "1025"
 		}
-		sender := mail.NewSMTPSender(mail.SMTPConfig{
+		mailSender = mail.NewSMTPSender(mail.SMTPConfig{
 			Host:     smtpHost,
 			Port:     port,
 			Username: os.Getenv("SMTP_USERNAME"),
 			Password: os.Getenv("SMTP_PASSWORD"),
 			From:     os.Getenv("SMTP_FROM"),
 		})
+		log.Info("worker SMTP enabled", slog.String("host", smtpHost), slog.String("port", port))
+	}
+
+	var pushSender push.Sender
+	if credJSON := strings.TrimSpace(os.Getenv("FCM_CREDENTIALS_JSON")); credJSON != "" {
+		fcm, err := push.NewFCMSenderFromJSON([]byte(credJSON))
+		if err != nil {
+			return err
+		}
+		pushSender = fcm
+		log.Info("worker FCM push enabled (inline credentials)")
+	} else if credFile := strings.TrimSpace(os.Getenv("FCM_CREDENTIALS_FILE")); credFile != "" {
+		raw, err := os.ReadFile(credFile)
+		if err != nil {
+			return err
+		}
+		fcm, err := push.NewFCMSenderFromJSON(raw)
+		if err != nil {
+			return err
+		}
+		pushSender = fcm
+		log.Info("worker FCM push enabled (credentials file)")
+	}
+
+	var handler notification.EventHandler = notification.NewLogEventHandler(log)
+	if mailSender != nil || pushSender != nil {
 		to := strings.TrimSpace(os.Getenv("SMTP_FALLBACK_TO"))
 		if to == "" && cfg.AppEnv == "local" {
 			to = "dev@orbit-hr.local"
 		}
 		publicAppURL := strings.TrimSpace(os.Getenv("PUBLIC_APP_URL"))
-		handler = notification.NewSMTPDispatcher(db.New(pool), sender, publicAppURL, to, log)
-		log.Info("worker using SMTP outbox dispatcher", slog.String("host", smtpHost), slog.String("port", port))
+		disp := notification.NewSMTPDispatcher(db.New(pool), mailSender, publicAppURL, to, log)
+		if pushSender != nil {
+			disp.WithPush(pushSender)
+		}
+		handler = disp
 	}
 
 	worker := notification.NewWorker(pool, handler, log)
