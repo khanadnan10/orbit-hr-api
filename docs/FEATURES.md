@@ -53,6 +53,35 @@
 - Authorized manager/HR can decide.
 - Original events and correction history remain auditable.
 
+## P2 — Extended HR & Notifications
+
+### Password reset
+- User can request a single-use, time-limited password reset token (stored hashed).
+- Confirming a valid token updates credentials and revokes active sessions.
+
+### Documents
+- Tenant-scoped employee document metadata with S3/R2 presigned upload and download URLs.
+- Access restricted to authorized HR/owner or the owning employee.
+
+### Expenses
+- Employees can submit expense claims with `NUMERIC` monetary amounts and currency.
+- Authorized approvers can approve, reject, or mark claims reimbursed with outbox notifications.
+
+### Performance
+- Organizations can manage review cycles, employee goals, and performance reviews.
+- Completing a review emits an outbox notification to the employee.
+
+### Payroll
+- Tenant-scoped salary structures (`NUMERIC` earnings/deductions), payroll runs, and generated payslips.
+- Finalized payroll runs lock payslips against further mutation.
+
+### Recruitment
+- Tenant-scoped job postings and candidate pipeline tracking across hiring stages.
+
+### Push notifications (FCM)
+- Authenticated users can register and unregister FCM device tokens (`POST /api/v1/devices`, `POST /api/v1/devices/unregister`), scoped by `(organization_id, user_id)`.
+- Outbox worker dispatches pure-Go FCM HTTP v1 push notifications (alongside email) for leave, attendance regularization, expense, and performance review events, automatically pruning unregistered tokens.
+
 ## Common acceptance criteria
 
 Every feature must also satisfy:

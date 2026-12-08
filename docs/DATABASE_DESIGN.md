@@ -55,8 +55,22 @@ This is a conceptual starting point, not a final schema. Final columns, constrai
 - `audit_logs`
 - `outbox_events`
 - `notification_deliveries`
+- `device_tokens`
+- `password_resets`
 - `subscriptions` (later)
 - `plans` and `entitlements` (later)
+
+### Extended HR modules
+- `employee_documents`
+- `expense_claims`
+- `review_cycles`
+- `performance_goals`
+- `performance_reviews`
+- `salary_structures`
+- `payroll_runs`
+- `payslips`
+- `job_postings`
+- `candidates`
 
 ## 3. Important rules
 

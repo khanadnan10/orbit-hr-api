@@ -48,6 +48,8 @@ Example variable names (values must not be committed):
 - `R2_SECRET_ACCESS_KEY`
 - `R2_BUCKET`
 - `PUBLIC_APP_URL`
+- `FCM_CREDENTIALS_FILE` (optional path to Firebase service account JSON for FCM HTTP v1 push)
+- `FCM_CREDENTIALS_JSON` (optional inline Firebase service account JSON for FCM HTTP v1 push)
 
 Do not put actual credentials in `.env.example`.
 

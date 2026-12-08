@@ -113,6 +113,7 @@ curl -s -X POST "http://localhost:8080/api/v1/leave-requests/$REQ_ID/approve" \
 Check:
 - **Database tables**: http://localhost:8081
 - **Outbox emails**: http://localhost:8025
+- **FCM Push Notifications (optional)**: Set `FCM_CREDENTIALS_FILE` or `FCM_CREDENTIALS_JSON` in `.env` for the worker, and register a device token via `POST /api/v1/devices`. Without credentials, the worker safely skips push delivery while continuing to send emails.
 
 ## 6. Automated & Load Tests
 
