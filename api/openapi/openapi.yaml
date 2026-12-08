@@ -798,6 +798,68 @@ paths:
       responses:
         "200":
           description: Manager review completed
+  /api/v1/salary-structures:
+    post:
+      summary: Set active salary structure for an employee
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "201":
+          description: Salary structure created
+  /api/v1/employees/{employeeID}/salary-structures:
+    get:
+      summary: List employee salary structures
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+        - name: employeeID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Employee salary structures
+  /api/v1/payroll-runs:
+    post:
+      summary: Create draft monthly payroll run and generate payslips
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "201":
+          description: Payroll run created
+  /api/v1/payroll-runs/{runID}/finalize:
+    post:
+      summary: Finalize payroll run (idempotent)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+        - name: runID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Payroll run finalized
+  /api/v1/payslips:
+    get:
+      summary: List payslips
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "200":
+          description: Paginated payslips
 components:
   securitySchemes:
     bearerAuth:

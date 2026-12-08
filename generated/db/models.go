@@ -292,6 +292,29 @@ type PasswordReset struct {
 	CreatedAt time.Time
 }
 
+type PayrollRun struct {
+	ID                uuid.UUID
+	OrganizationID    uuid.UUID
+	Year              int32
+	Month             int32
+	Status            string
+	FinalizedByUserID pgtype.UUID
+	FinalizedAt       pgtype.Timestamptz
+	CreatedAt         time.Time
+}
+
+type Payslip struct {
+	ID               uuid.UUID
+	OrganizationID   uuid.UUID
+	PayrollRunID     uuid.UUID
+	EmployeeID       uuid.UUID
+	Currency         string
+	GrossAmount      pgtype.Numeric
+	DeductionsAmount pgtype.Numeric
+	NetAmount        pgtype.Numeric
+	CreatedAt        time.Time
+}
+
 type PerformanceGoal struct {
 	ID              uuid.UUID
 	OrganizationID  uuid.UUID
@@ -356,6 +379,20 @@ type ReviewCycle struct {
 	Status         string
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
+}
+
+type SalaryStructure struct {
+	ID               uuid.UUID
+	OrganizationID   uuid.UUID
+	EmployeeID       uuid.UUID
+	Currency         string
+	BasicAmount      pgtype.Numeric
+	HraAmount        pgtype.Numeric
+	AllowancesAmount pgtype.Numeric
+	DeductionsAmount pgtype.Numeric
+	EffectiveFrom    pgtype.Date
+	IsActive         bool
+	CreatedAt        time.Time
 }
 
 type Subscription struct {

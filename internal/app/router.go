@@ -14,6 +14,7 @@ import (
 	identityhttp "github.com/khanadnan10/orbit-hr-api/internal/modules/identity/transport/http"
 	leavehttp "github.com/khanadnan10/orbit-hr-api/internal/modules/leave/transport/http"
 	orghttp "github.com/khanadnan10/orbit-hr-api/internal/modules/organization/transport/http"
+	payrollhttp "github.com/khanadnan10/orbit-hr-api/internal/modules/payroll/transport/http"
 	performancehttp "github.com/khanadnan10/orbit-hr-api/internal/modules/performance/transport/http"
 	platformhttp "github.com/khanadnan10/orbit-hr-api/internal/modules/platform/transport/http"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/config"
@@ -43,6 +44,7 @@ type Dependencies struct {
 	Document       *documenthttp.Handler
 	Expense        *expensehttp.Handler
 	Performance    *performancehttp.Handler
+	Payroll        *payrollhttp.Handler
 	Platform       *platformhttp.Handler
 }
 
@@ -205,6 +207,19 @@ func NewRouter(deps Dependencies) http.Handler {
 				middleware.Chain(http.HandlerFunc(deps.Performance.SubmitSelfReview), auth, tenant))
 			mux.Handle("POST /api/v1/performance-reviews/manager",
 				middleware.Chain(http.HandlerFunc(deps.Performance.SubmitManagerReview), auth, tenant))
+		}
+
+		if deps.Payroll != nil {
+			mux.Handle("POST /api/v1/salary-structures",
+				middleware.Chain(http.HandlerFunc(deps.Payroll.SetSalaryStructure), auth, tenant))
+			mux.Handle("GET /api/v1/employees/{employeeID}/salary-structures",
+				middleware.Chain(http.HandlerFunc(deps.Payroll.ListEmployeeSalaries), auth, tenant))
+			mux.Handle("POST /api/v1/payroll-runs",
+				middleware.Chain(http.HandlerFunc(deps.Payroll.CreatePayrollRun), auth, tenant))
+			mux.Handle("POST /api/v1/payroll-runs/{runID}/finalize",
+				middleware.Chain(http.HandlerFunc(deps.Payroll.FinalizePayrollRun), auth, tenant))
+			mux.Handle("GET /api/v1/payslips",
+				middleware.Chain(http.HandlerFunc(deps.Payroll.ListPayslips), auth, tenant))
 		}
 
 		if deps.Platform != nil {
