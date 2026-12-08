@@ -14,6 +14,7 @@ import (
 	identityhttp "github.com/khanadnan10/orbit-hr-api/internal/modules/identity/transport/http"
 	leavehttp "github.com/khanadnan10/orbit-hr-api/internal/modules/leave/transport/http"
 	orghttp "github.com/khanadnan10/orbit-hr-api/internal/modules/organization/transport/http"
+	performancehttp "github.com/khanadnan10/orbit-hr-api/internal/modules/performance/transport/http"
 	platformhttp "github.com/khanadnan10/orbit-hr-api/internal/modules/platform/transport/http"
 	"github.com/khanadnan10/orbit-hr-api/internal/platform/config"
 	httpx "github.com/khanadnan10/orbit-hr-api/internal/platform/http"
@@ -41,6 +42,7 @@ type Dependencies struct {
 	Attendance     *attendancehttp.Handler
 	Document       *documenthttp.Handler
 	Expense        *expensehttp.Handler
+	Performance    *performancehttp.Handler
 	Platform       *platformhttp.Handler
 }
 
@@ -184,6 +186,25 @@ func NewRouter(deps Dependencies) http.Handler {
 				middleware.Chain(http.HandlerFunc(deps.Expense.Reject), auth, tenant))
 			mux.Handle("POST /api/v1/expense-claims/{claimID}/reimburse",
 				middleware.Chain(http.HandlerFunc(deps.Expense.Reimburse), auth, tenant))
+		}
+
+		if deps.Performance != nil {
+			mux.Handle("GET /api/v1/review-cycles",
+				middleware.Chain(http.HandlerFunc(deps.Performance.ListCycles), auth, tenant))
+			mux.Handle("POST /api/v1/review-cycles",
+				middleware.Chain(http.HandlerFunc(deps.Performance.CreateCycle), auth, tenant))
+			mux.Handle("GET /api/v1/performance-goals",
+				middleware.Chain(http.HandlerFunc(deps.Performance.ListGoals), auth, tenant))
+			mux.Handle("POST /api/v1/performance-goals",
+				middleware.Chain(http.HandlerFunc(deps.Performance.CreateGoal), auth, tenant))
+			mux.Handle("PATCH /api/v1/performance-goals/{goalID}",
+				middleware.Chain(http.HandlerFunc(deps.Performance.UpdateGoal), auth, tenant))
+			mux.Handle("GET /api/v1/performance-reviews",
+				middleware.Chain(http.HandlerFunc(deps.Performance.ListReviews), auth, tenant))
+			mux.Handle("POST /api/v1/performance-reviews/self",
+				middleware.Chain(http.HandlerFunc(deps.Performance.SubmitSelfReview), auth, tenant))
+			mux.Handle("POST /api/v1/performance-reviews/manager",
+				middleware.Chain(http.HandlerFunc(deps.Performance.SubmitManagerReview), auth, tenant))
 		}
 
 		if deps.Platform != nil {

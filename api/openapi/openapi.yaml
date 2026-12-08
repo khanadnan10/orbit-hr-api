@@ -714,6 +714,90 @@ paths:
       responses:
         "200":
           description: Expense claim reimbursed
+  /api/v1/review-cycles:
+    get:
+      summary: List performance review cycles
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "200":
+          description: Paginated review cycles
+    post:
+      summary: Create performance review cycle
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "201":
+          description: Review cycle created
+  /api/v1/performance-goals:
+    get:
+      summary: List performance goals
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "200":
+          description: Paginated performance goals
+    post:
+      summary: Create performance goal
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "201":
+          description: Goal created
+  /api/v1/performance-goals/{goalID}:
+    patch:
+      summary: Update performance goal progress and status
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+        - name: goalID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Goal updated
+  /api/v1/performance-reviews:
+    get:
+      summary: List performance reviews
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "200":
+          description: Paginated performance reviews
+  /api/v1/performance-reviews/self:
+    post:
+      summary: Submit self-appraisal for a review cycle
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "200":
+          description: Self-review submitted
+  /api/v1/performance-reviews/manager:
+    post:
+      summary: Submit manager appraisal and complete review
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "200":
+          description: Manager review completed
 components:
   securitySchemes:
     bearerAuth:

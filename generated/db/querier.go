@@ -33,8 +33,10 @@ type Querier interface {
 	CreateMembership(ctx context.Context, arg CreateMembershipParams) (Membership, error)
 	CreateOrganization(ctx context.Context, arg CreateOrganizationParams) (Organization, error)
 	CreatePasswordReset(ctx context.Context, arg CreatePasswordResetParams) (PasswordReset, error)
+	CreatePerformanceGoal(ctx context.Context, arg CreatePerformanceGoalParams) (PerformanceGoal, error)
 	CreatePlan(ctx context.Context, arg CreatePlanParams) (Plan, error)
 	CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) (RefreshToken, error)
+	CreateReviewCycle(ctx context.Context, arg CreateReviewCycleParams) (ReviewCycle, error)
 	CreateSupportAccessGrant(ctx context.Context, arg CreateSupportAccessGrantParams) (SupportAccessGrant, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	DeactivateEmployee(ctx context.Context, arg DeactivateEmployeeParams) (Employee, error)
@@ -67,6 +69,7 @@ type Querier interface {
 	GetMembershipByUserAndOrg(ctx context.Context, arg GetMembershipByUserAndOrgParams) (GetMembershipByUserAndOrgRow, error)
 	GetOrganizationByID(ctx context.Context, id uuid.UUID) (Organization, error)
 	GetPasswordResetByTokenHashForUpdate(ctx context.Context, tokenHash string) (PasswordReset, error)
+	GetPerformanceGoalForUpdate(ctx context.Context, arg GetPerformanceGoalForUpdateParams) (PerformanceGoal, error)
 	GetRefreshTokenByHashForUpdate(ctx context.Context, tokenHash string) (RefreshToken, error)
 	GetSubscriptionByOrganization(ctx context.Context, organizationID uuid.UUID) (GetSubscriptionByOrganizationRow, error)
 	GetUserByEmail(ctx context.Context, lower string) (User, error)
@@ -88,7 +91,10 @@ type Querier interface {
 	ListLocations(ctx context.Context, arg ListLocationsParams) ([]Location, error)
 	ListMembershipsByOrganization(ctx context.Context, arg ListMembershipsByOrganizationParams) ([]ListMembershipsByOrganizationRow, error)
 	ListMembershipsByUser(ctx context.Context, userID uuid.UUID) ([]ListMembershipsByUserRow, error)
+	ListPerformanceGoals(ctx context.Context, arg ListPerformanceGoalsParams) ([]PerformanceGoal, error)
+	ListPerformanceReviews(ctx context.Context, arg ListPerformanceReviewsParams) ([]PerformanceReview, error)
 	ListPlans(ctx context.Context) ([]Plan, error)
+	ListReviewCycles(ctx context.Context, arg ListReviewCyclesParams) ([]ReviewCycle, error)
 	MarkInvitationAccepted(ctx context.Context, id uuid.UUID) error
 	MarkOutboxEventCompleted(ctx context.Context, id uuid.UUID) error
 	MarkOutboxEventRetry(ctx context.Context, arg MarkOutboxEventRetryParams) error
@@ -102,8 +108,11 @@ type Querier interface {
 	UpdateLeaveBalanceAmounts(ctx context.Context, arg UpdateLeaveBalanceAmountsParams) (LeaveBalance, error)
 	UpdateMembershipRoleAndStatus(ctx context.Context, arg UpdateMembershipRoleAndStatusParams) (Membership, error)
 	UpdateOrganizationStatus(ctx context.Context, arg UpdateOrganizationStatusParams) (Organization, error)
+	UpdatePerformanceGoalProgress(ctx context.Context, arg UpdatePerformanceGoalProgressParams) (PerformanceGoal, error)
 	UpsertAttendanceDayEmpty(ctx context.Context, arg UpsertAttendanceDayEmptyParams) error
 	UpsertLeaveBalanceGrant(ctx context.Context, arg UpsertLeaveBalanceGrantParams) (LeaveBalance, error)
+	UpsertManagerPerformanceReview(ctx context.Context, arg UpsertManagerPerformanceReviewParams) (PerformanceReview, error)
+	UpsertSelfPerformanceReview(ctx context.Context, arg UpsertSelfPerformanceReviewParams) (PerformanceReview, error)
 	UpsertSubscription(ctx context.Context, arg UpsertSubscriptionParams) (Subscription, error)
 	UpsertUserCredential(ctx context.Context, arg UpsertUserCredentialParams) error
 }

@@ -292,6 +292,37 @@ type PasswordReset struct {
 	CreatedAt time.Time
 }
 
+type PerformanceGoal struct {
+	ID              uuid.UUID
+	OrganizationID  uuid.UUID
+	ReviewCycleID   uuid.UUID
+	EmployeeID      uuid.UUID
+	Title           string
+	Description     string
+	WeightPercent   int32
+	ProgressPercent int32
+	Status          string
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+
+type PerformanceReview struct {
+	ID                 uuid.UUID
+	OrganizationID     uuid.UUID
+	ReviewCycleID      uuid.UUID
+	EmployeeID         uuid.UUID
+	SelfRating         pgtype.Int4
+	SelfComment        string
+	SelfSubmittedAt    pgtype.Timestamptz
+	ManagerRating      pgtype.Int4
+	ManagerComment     string
+	ReviewedByUserID   pgtype.UUID
+	ManagerSubmittedAt pgtype.Timestamptz
+	Status             string
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+}
+
 type Plan struct {
 	ID           uuid.UUID
 	Code         string
@@ -314,6 +345,17 @@ type RefreshToken struct {
 	UsedAt    pgtype.Timestamptz
 	RevokedAt pgtype.Timestamptz
 	CreatedAt time.Time
+}
+
+type ReviewCycle struct {
+	ID             uuid.UUID
+	OrganizationID uuid.UUID
+	Name           string
+	StartDate      pgtype.Date
+	EndDate        pgtype.Date
+	Status         string
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
 }
 
 type Subscription struct {
